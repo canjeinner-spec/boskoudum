@@ -32,8 +32,8 @@ Her faz bitince bu tablo ve altındaki "Faz günlüğü" güncellenir.
 |-----|--------|-------|
 | **0** | **Veri katmanı sınırı — Supabase hazırlığı** | ✅ Tamam |
 | **1** | Sinematik görsel sistemi + Netflix tarzı şirket kartları | ✅ Tamam |
-| **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | 🔜 Sıradaki |
-| **3** | Şirket detay sayfası — oyunun amiral gemisi ekranı | ⏳ |
+| **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | ✅ Tamam |
+| **3** | Şirket detay sayfası — oyunun amiral gemisi ekranı | 🔜 Sıradaki |
 | **4** | Ar-Ge teknoloji ağacı (liste değil, gerçek ağaç) | ⏳ |
 | **5** | Holding sistemi | ⏳ |
 | **6** | Şehir haritası büyütme (canlı cyberpunk şehir) | ⏳ |
@@ -252,6 +252,69 @@ aynı.
 
 **Bilinen zayıflık:** `port` sahnesi hâlâ diğerlerinden daha soyut okunuyor.
 Faz 11c'de o mekan gerçekten oyuna girdiğinde yeniden çizilecek.
+
+---
+
+### Faz 2 — Dashboard genişletme · ✅ Tamam
+
+**Senin listendeki 8 madde**
+
+| İstenen | Durum | Nasıl |
+|---------|-------|-------|
+| Günlük görevler | ✅ | Zaten vardı, yerinde korundu |
+| Battle Pass | ✅ | Yeni `BattlePassCard` — yatay sezon rayı |
+| Aktif araştırma | ✅ | "Devam Edenler" bölümüne taşındı |
+| Aktif üretim | ✅ | Yeni `Production` modeli, `ProgressCard` ile |
+| Bekleyen gelir | ✅ | En üstte, tek dokunuşla "Tümünü Topla" |
+| Son saldırılar | ✅ | Yeni `Attack` modeli, süren saldırı nabız atar |
+| Haber akışı | ✅ | Yeni `NewsCard` + yatay ray |
+| Şehir ekonomisi | ✅ | Yeni `CityEconomy`, `StatsCard` rayı |
+
+**Bölüm sırası aciliyete göre, ilginçliğe göre değil**
+
+```
+1  Oyuncu başlığı          kimlik + kaynaklar
+2  Bekleyen gelir          ← ekrandaki en değerli dokunuş
+3  Battle Pass             ilerleme kancası
+4  Günlük görevler         ilerleme kancası
+5  Devam Edenler           üretim + araştırma, canlı geri sayım
+6  Son Saldırılar          savunma aciliyeti
+7  Şehir Ekonomisi         dünya durumu
+8  Haber Akışı             dünya rengi
+9  Son Olaylar             oyuncu geçmişi
+10 Hızlı Aksiyonlar        her zaman orada, o yüzden en altta
+```
+
+**Yeni component sadece 2 tane.** Tasarım anayasası gereği önce mevcut
+sistemle çözülüp çözülemeyeceğine bakıldı:
+
+- Şehir ekonomisi → `StatsCard` zaten işaretli değişim (`delta`) render
+  ediyordu; yatay `ScrollView` içine dizmek yetti. **Yeni component yok.**
+- Aktif üretim → `ProgressCard` zaten kendi geri sayımını yönetiyordu.
+  **Yeni component yok.**
+- Son saldırılar → `ListItem` + `Badge`. **Yeni component yok.**
+- Battle Pass → gerçekten yeni bir desen (kilitli/alınabilir/alınmış
+  düğümlerden oluşan yatay ray). `BattlePassCard` eklendi.
+- Haber → gazete kupürü gibi okunması gerekiyordu, `ListItem` karşılamıyordu.
+  `NewsCard` eklendi.
+
+**Battle Pass detayları:** ray oyuncunun mevcut seviyesine otomatik ortalanır
+— dashboard açıldığında seviye 1 değil, şu an alınabilir olan görünür. Düğüm
+durumu etiket okumadan anlaşılır: alınmış sönük + tik, alınabilir kendi
+tonunda parlar, kilitli gri, premium altın halkalı.
+
+**Üç yeni mutasyon veri katmanından geçiyor** (Faz 0 kuralları korundu):
+`collectAllIncome` · `claimBattlePassTier` · `collectProduction`.
+Üç yeni ret sebebi eklendi: `not-ready`, `already-claimed`,
+`premium-required`.
+
+Fixture'lar üç yolu da ilk açılışta gösterilebilir yapıyor: seviye 24 ödülü
+alınabilir, 25 premium (reddedilir), 26+ henüz gelmedi (reddedilir); bir
+üretim koşusu tamamlanmış durumda başlıyor.
+
+**Doğrulama:** `expo export` iOS 1413 modül · typecheck temiz · lint temiz.
+Dashboard'ın görsel yoğunluğu telefonda kontrol edilmedi — 10 bölüm uzun bir
+kaydırma, sıralamanın doğru hissettirip hissettirmediğini görmek gerek.
 
 ---
 

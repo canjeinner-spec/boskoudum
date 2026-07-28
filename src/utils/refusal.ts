@@ -22,6 +22,12 @@ export const refusalMessage = (reason?: RefusalReason): string => {
       return 'Burası henüz sana kapalı.';
     case 'nothing-to-collect':
       return 'Toplanacak gelir yok.';
+    case 'not-ready':
+      return 'Henüz tamamlanmadı.';
+    case 'already-claimed':
+      return 'Bu ödülü zaten aldın.';
+    case 'premium-required':
+      return 'Bu ödül sezon pası gerektiriyor.';
     case 'network':
       return 'Bağlantı kurulamadı. Tekrar dene.';
     default:

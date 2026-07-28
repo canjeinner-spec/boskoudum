@@ -40,6 +40,11 @@ const buildInitialSnapshot = (): GameSnapshot => ({
   profileStats: clone(fixtures.profileStats),
   achievements: clone(fixtures.achievements),
   profileHistory: clone(fixtures.profileHistory),
+  battlePass: clone(fixtures.battlePass),
+  productions: clone(fixtures.productions),
+  attacks: clone(fixtures.attacks),
+  news: clone(fixtures.news),
+  cityEconomy: clone(fixtures.cityEconomy),
 });
 
 let state: GameSnapshot = buildInitialSnapshot();
@@ -291,6 +296,65 @@ export const mockSource: GameSource = {
         cityControl: state.cityControl,
         events: clone(state.events),
       },
+    });
+  },
+
+  async claimBattlePassTier(level) {
+    const tier = state.battlePass.tiers.find(t => t.level === level);
+    if (!tier) {
+      return delay({ok: false, reason: 'locked' as const, reward: ''});
+    }
+    if (tier.claimed) {
+      return delay({ok: false, reason: 'already-claimed' as const, reward: tier.reward});
+    }
+    // The tier has to be behind the player, not ahead of them.
+    if (level > state.battlePass.level) {
+      return delay({ok: false, reason: 'not-ready' as const, reward: tier.reward});
+    }
+    if (tier.premium && !state.battlePass.premium) {
+      return delay({ok: false, reason: 'premium-required' as const, reward: tier.reward});
+    }
+
+    tier.claimed = true;
+    pushEvent({
+      message: `Sezon ödülü alındı: ${tier.reward}.`,
+      icon: tier.icon,
+      tone: tier.tone,
+    });
+
+    return delay({
+      ok: true,
+      reward: tier.reward,
+      patch: {battlePass: clone(state.battlePass), events: clone(state.events)},
+    });
+  },
+
+  async collectProduction(productionId) {
+    const run = state.productions.find(p => p.id === productionId);
+    if (!run) {
+      return delay({ok: false, reason: 'locked' as const, product: '', quantity: 0});
+    }
+    if (Date.now() < run.endsAt) {
+      return delay({
+        ok: false,
+        reason: 'not-ready' as const,
+        product: run.product,
+        quantity: run.quantity,
+      });
+    }
+
+    state.productions = state.productions.filter(p => p.id !== productionId);
+    pushEvent({
+      message: `${run.venueName}: ${run.quantity}× ${run.product} depoya alındı.`,
+      icon: run.icon,
+      tone: run.tone,
+    });
+
+    return delay({
+      ok: true,
+      product: run.product,
+      quantity: run.quantity,
+      patch: {productions: clone(state.productions), events: clone(state.events)},
     });
   },
 };

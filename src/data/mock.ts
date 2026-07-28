@@ -1,10 +1,15 @@
 import type {
   Achievement,
+  Attack,
+  BattlePass,
+  CityEconomy,
   Crime,
   District,
   GameEvent,
   MarketGood,
+  NewsItem,
   Player,
+  Production,
   ProfileStat,
   QuickAction,
   Research,
@@ -532,3 +537,154 @@ export const profileHistory: GameEvent[] = [
   {id: 'h-4', message: 'Karaborsada 12 altın satıldı.', icon: 'market', tone: 'cyan', minutesAgo: 900},
   {id: 'h-5', message: '"Gece Kralı" rozeti kazanıldı.', icon: 'trophy', tone: 'violet', minutesAgo: 1440},
 ];
+
+// ── Dashboard systems ────────────────────────────────────────────────────
+
+export const battlePass: BattlePass = {
+  season: 'Kanlı Sezon',
+  seasonNumber: 3,
+  level: 24,
+  maxLevel: 60,
+  xp: 640,
+  xpPerLevel: 1000,
+  premium: false,
+  endsAt: NOW + minutes(60 * 24 * 11),
+  tiers: [
+    {level: 23, reward: '$50,000', icon: 'cash', tone: 'green', premium: false, claimed: true},
+    {level: 24, reward: 'Zırhlı Yelek', icon: 'shield', tone: 'crimson', premium: false, claimed: false},
+    {level: 25, reward: '2× Enerji', icon: 'energy', tone: 'amber', premium: true, claimed: false},
+    {level: 26, reward: 'Elmas ×5', icon: 'gem', tone: 'cyan', premium: false, claimed: false},
+    {level: 27, reward: 'Altın Saat', icon: 'trophy', tone: 'gold', premium: true, claimed: false},
+    {level: 28, reward: '$150,000', icon: 'cash', tone: 'green', premium: false, claimed: false},
+    {level: 29, reward: 'Sahte Kimlik', icon: 'idCard', tone: 'violet', premium: true, claimed: false},
+    {level: 30, reward: 'Malikane Anahtarı', icon: 'key', tone: 'gold', premium: true, claimed: false},
+  ],
+};
+
+export const productions: Production[] = [
+  {
+    id: 'prod-1',
+    venueId: 'v-5',
+    venueName: 'Kimya Fabrikası',
+    product: 'Saflaştırılmış Ürün',
+    icon: 'drug',
+    tone: 'violet',
+    quantity: 240,
+    endsAt: NOW + minutes(38),
+    durationMs: minutes(120),
+  },
+  {
+    id: 'prod-2',
+    venueId: 'v-6',
+    venueName: 'Yazılım Şirketi',
+    product: 'Şifreleme Modülü',
+    icon: 'code',
+    tone: 'cyan',
+    quantity: 12,
+    endsAt: NOW + minutes(95),
+    durationMs: minutes(180),
+  },
+  {
+    id: 'prod-3',
+    venueId: 'v-1',
+    venueName: 'Otopark',
+    product: 'Sökülmüş Parça',
+    icon: 'logistics',
+    tone: 'amber',
+    quantity: 60,
+    // Already finished, so the ready-to-collect path is reachable on first
+    // load rather than only after a 14-minute wait.
+    endsAt: NOW - minutes(3),
+    durationMs: minutes(90),
+  },
+];
+
+export const attacks: Attack[] = [
+  {
+    id: 'atk-1',
+    attacker: 'Kemal "Demir"',
+    family: 'X Çetesi',
+    districtName: 'Downtown',
+    outcome: 'kaybedildi',
+    lossAmount: 85000,
+    minutesAgo: 2,
+  },
+  {
+    id: 'atk-2',
+    attacker: 'Rosa Vela',
+    family: 'Vela Ailesi',
+    districtName: 'Gece Kulüpleri',
+    outcome: 'devam',
+    lossAmount: 0,
+    minutesAgo: 9,
+  },
+  {
+    id: 'atk-3',
+    attacker: 'Bora Şahin',
+    family: 'X Çetesi',
+    districtName: 'Sanayi Bölgesi',
+    outcome: 'kazanildi',
+    lossAmount: 0,
+    minutesAgo: 47,
+  },
+];
+
+export const news: NewsItem[] = [
+  {
+    id: 'n-1',
+    headline: 'Limanda rekor uyuşturucu sevkiyatı',
+    body: 'Polis baskını sonrası karaborsada fiyatlar %7 yükseldi.',
+    category: 'ekonomi',
+    icon: 'anchor',
+    tone: 'cyan',
+    minutesAgo: 12,
+  },
+  {
+    id: 'n-2',
+    headline: 'Vela Ailesi Downtown\'a göz dikti',
+    body: 'İki aile arasındaki gerilim savaşa dönüşmek üzere.',
+    category: 'aile',
+    icon: 'swords',
+    tone: 'crimson',
+    minutesAgo: 34,
+  },
+  {
+    id: 'n-3',
+    headline: 'Belediye gece kulüplerine denetim başlattı',
+    body: 'Eğlence sektöründe işletme maliyetleri artabilir.',
+    category: 'sehir',
+    icon: 'nightclub',
+    tone: 'violet',
+    minutesAgo: 78,
+  },
+  {
+    id: 'n-4',
+    headline: 'Altın yükselişte, petrol dipte',
+    body: 'Yatırımcılar güvenli limana kaçıyor.',
+    category: 'ekonomi',
+    icon: 'gold',
+    tone: 'gold',
+    minutesAgo: 120,
+  },
+  {
+    id: 'n-5',
+    headline: 'Şehir merkezinde silahlı çatışma',
+    body: 'Üç kişi hayatını kaybetti, polis alarma geçti.',
+    category: 'suc',
+    icon: 'gun',
+    tone: 'danger',
+    minutesAgo: 165,
+  },
+];
+
+export const cityEconomy: CityEconomy = {
+  health: 0.68,
+  phase: 'Büyüme',
+  indices: [
+    {id: 'ec-1', label: 'Piyasa Endeksi', value: '4,820', change: 2.4, icon: 'chart', tone: 'green'},
+    {id: 'ec-2', label: 'Suç Oranı', value: '%73', change: 5.1, icon: 'skull', tone: 'danger'},
+    {id: 'ec-3', label: 'Polis Baskısı', value: 'Orta', change: -1.8, icon: 'shield', tone: 'amber'},
+    {id: 'ec-4', label: 'Emlak', value: '$2.4M', change: 3.6, icon: 'building', tone: 'gold'},
+    {id: 'ec-5', label: 'İşsizlik', value: '%12', change: -0.9, icon: 'users', tone: 'cyan'},
+  ],
+};

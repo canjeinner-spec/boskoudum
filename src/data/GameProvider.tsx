@@ -8,7 +8,9 @@ import type {
   GamePatch,
   GameSnapshot,
   GameSource,
+  ProductionCollectResult,
   ResearchStartResult,
+  TierClaimResult,
   TradeResult,
   TradeSide,
   UpgradeResult,
@@ -36,6 +38,8 @@ type Actions = {
   startResearch: (researchId: string) => Promise<ResearchStartResult>;
   trade: (goodId: string, side: TradeSide, quantity: number) => Promise<TradeResult>;
   claimDistrict: (districtId: string) => Promise<ClaimResult>;
+  claimBattlePassTier: (level: number) => Promise<TierClaimResult>;
+  collectProduction: (productionId: string) => Promise<ProductionCollectResult>;
 };
 
 type GameContextValue = {
@@ -112,6 +116,8 @@ export const GameProvider = ({
       startResearch: run(source.startResearch.bind(source)),
       trade: run(source.trade.bind(source)),
       claimDistrict: run(source.claimDistrict.bind(source)),
+      claimBattlePassTier: run(source.claimBattlePassTier.bind(source)),
+      collectProduction: run(source.collectProduction.bind(source)),
     };
   }, [applyPatch, refresh, source]);
 
@@ -158,6 +164,11 @@ export const useMarketRefreshAt = () => useGame().state.marketRefreshAt;
 export const useProfileStats = () => useGame().state.profileStats;
 export const useAchievements = () => useGame().state.achievements;
 export const useProfileHistory = () => useGame().state.profileHistory;
+export const useBattlePass = () => useGame().state.battlePass;
+export const useProductions = () => useGame().state.productions;
+export const useAttacks = () => useGame().state.attacks;
+export const useNews = () => useGame().state.news;
+export const useCityEconomy = () => useGame().state.cityEconomy;
 
 /** A single venue by id, or undefined once it stops existing. */
 export const useVenue = (venueId: string) =>

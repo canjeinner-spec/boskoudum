@@ -64,6 +64,10 @@ export {Rating} from './Rating';
 export type {RatingProps} from './Rating';
 export {VenuePosterCard} from './VenuePosterCard';
 export type {VenuePosterCardProps} from './VenuePosterCard';
+export {BattlePassCard} from './BattlePassCard';
+export type {BattlePassCardProps} from './BattlePassCard';
+export {NewsCard} from './NewsCard';
+export type {NewsCardProps} from './NewsCard';
 
 // Decor
 export {CitySkyline} from './decor/CitySkyline';

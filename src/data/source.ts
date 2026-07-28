@@ -1,10 +1,15 @@
 import type {
   Achievement,
+  Attack,
+  BattlePass,
+  CityEconomy,
   Crime,
   District,
   GameEvent,
   MarketGood,
+  NewsItem,
   Player,
+  Production,
   ProfileStat,
   QuickAction,
   Research,
@@ -44,6 +49,16 @@ export type GameSnapshot = {
   profileStats: ProfileStat[];
   achievements: Achievement[];
   profileHistory: GameEvent[];
+
+  /** Seasonal progression track. */
+  battlePass: BattlePass;
+  /** Production runs in flight across every venue. */
+  productions: Production[];
+  /** Raids against the player, newest first. */
+  attacks: Attack[];
+  /** World news — not player-specific. */
+  news: NewsItem[];
+  cityEconomy: CityEconomy;
 };
 
 /** A mutation's effect on the snapshot, applied by the provider. */
@@ -57,6 +72,9 @@ export type RefusalReason =
   | 'no-research-slot'
   | 'locked'
   | 'nothing-to-collect'
+  | 'not-ready'
+  | 'already-claimed'
+  | 'premium-required'
   | 'network';
 
 type Refusable = {
@@ -99,6 +117,16 @@ export type ClaimResult = Refusable & {
   control: number;
 };
 
+export type TierClaimResult = Refusable & {
+  /** What the tier paid out, for the confirmation copy. */
+  reward: string;
+};
+
+export type ProductionCollectResult = Refusable & {
+  product: string;
+  quantity: number;
+};
+
 export type TradeSide = 'buy' | 'sell';
 
 export interface GameSource {
@@ -113,4 +141,6 @@ export interface GameSource {
   startResearch(researchId: string): Promise<ResearchStartResult>;
   trade(goodId: string, side: TradeSide, quantity: number): Promise<TradeResult>;
   claimDistrict(districtId: string): Promise<ClaimResult>;
+  claimBattlePassTier(level: number): Promise<TierClaimResult>;
+  collectProduction(productionId: string): Promise<ProductionCollectResult>;
 }

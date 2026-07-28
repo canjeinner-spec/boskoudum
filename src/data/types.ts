@@ -168,3 +168,107 @@ export type Achievement = {
   /** 0 → 1 for locked achievements. */
   progress: number;
 };
+
+// ── Dashboard systems ────────────────────────────────────────────────────
+
+export type BattlePassTier = {
+  level: number;
+  reward: string;
+  icon: IconName;
+  tone: Tone;
+  /** Premium-track rewards are locked until the season pass is bought. */
+  premium: boolean;
+  claimed: boolean;
+};
+
+export type BattlePass = {
+  /** Display name, e.g. "Kanlı Sezon". */
+  season: string;
+  seasonNumber: number;
+  level: number;
+  maxLevel: number;
+  /** Progress toward the next level. */
+  xp: number;
+  xpPerLevel: number;
+  /** Whether the player owns the premium track. */
+  premium: boolean;
+  /** Epoch ms the season closes. */
+  endsAt: number;
+  tiers: BattlePassTier[];
+};
+
+/** A production run at one of the player's venues. */
+export type Production = {
+  id: string;
+  venueId: string;
+  venueName: string;
+  product: string;
+  icon: IconName;
+  tone: Tone;
+  quantity: number;
+  endsAt: number;
+  durationMs: number;
+};
+
+export type AttackOutcome = 'kazanildi' | 'kaybedildi' | 'devam';
+
+export type Attack = {
+  id: string;
+  attacker: string;
+  family: string;
+  districtName: string;
+  outcome: AttackOutcome;
+  /** Cash lost to the raid. Zero when it was repelled. */
+  lossAmount: number;
+  minutesAgo: number;
+};
+
+export const ATTACK_TONE: Record<AttackOutcome, Tone> = {
+  kazanildi: 'green',
+  kaybedildi: 'danger',
+  devam: 'amber',
+};
+
+export const ATTACK_LABEL: Record<AttackOutcome, string> = {
+  kazanildi: 'Püskürtüldü',
+  kaybedildi: 'Kaybedildi',
+  devam: 'Sürüyor',
+};
+
+export type NewsCategory = 'ekonomi' | 'suc' | 'aile' | 'sehir';
+
+export const NEWS_CATEGORY_LABEL: Record<NewsCategory, string> = {
+  ekonomi: 'Ekonomi',
+  suc: 'Asayiş',
+  aile: 'Aileler',
+  sehir: 'Şehir',
+};
+
+export type NewsItem = {
+  id: string;
+  headline: string;
+  body: string;
+  category: NewsCategory;
+  icon: IconName;
+  tone: Tone;
+  minutesAgo: number;
+};
+
+/** One line on the city economy strip. */
+export type EconomyIndex = {
+  id: string;
+  label: string;
+  value: string;
+  /** Signed percentage move. */
+  change: number;
+  icon: IconName;
+  tone: Tone;
+};
+
+export type CityEconomy = {
+  /** 0 → 1 overall health. Drives the headline bar. */
+  health: number;
+  /** Human label for the phase the economy is in. */
+  phase: string;
+  indices: EconomyIndex[];
+};
