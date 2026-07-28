@@ -61,6 +61,14 @@ export type {AvatarProps, AvatarSize} from './Avatar';
 export {ListItem} from './ListItem';
 export type {ListItemProps} from './ListItem';
 
+// Decor
+export {CitySkyline} from './decor/CitySkyline';
+export type {CitySkylineProps} from './decor/CitySkyline';
+export {Crest} from './decor/Crest';
+export type {CrestProps} from './decor/Crest';
+export {Sparkline} from './decor/Sparkline';
+export type {SparklineProps} from './decor/Sparkline';
+
 // Overlays
 export {BottomSheet} from './BottomSheet';
 export type {BottomSheetProps} from './BottomSheet';

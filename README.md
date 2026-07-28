@@ -18,11 +18,28 @@ React Native ile geliştirilen, App Store'da görülebilecek AAA kalitesinde pre
 | 0 | Proje iskeleti (RN 0.86 + TS + Reanimated 4 + Skia 2 + Nav 7) | ✅ Tamam |
 | 1 | Tasarım token sistemi (renk, spacing, tipografi, elevation, motion) | ✅ Tamam |
 | 2 | Ortak component kütüphanesi | ✅ Tamam |
-| 3 | Navigasyon (blur bottom nav + stack'ler) | ⏳ Sırada |
-| 4 | Ekranlar 1–10 | ⏳ Sırada |
-| 5 | Mock veri katmanı + MMKV store | ⏳ Sırada |
+| 3 | Navigasyon (floating blur bottom nav + native stack) | ✅ Tamam |
+| 4 | Ekranlar 1–10 (+ Daha Fazlası hub'ı) | ✅ Tamam |
+| 5 | Mock veri katmanı + formatlayıcılar | ✅ Tamam |
+| 6 | MMKV kalıcı store + gerçek oyun state'i | ⏳ Sırada |
+| 7 | Skia efektleri (parçacık, neon shader, harita ışıklandırma) | ⏳ Sırada |
+| 8 | FlashList'e geçiş (uzun listeler) + Hero transition | ⏳ Sırada |
 
-**Sıradaki adım:** Aşama 3 — floating blur bottom navigation ve stack yapısı.
+**Sıradaki adım:** Aşama 6 — `src/data/mock.ts` yerine MMKV destekli gerçek
+oyun state'i; ekranlar `useGameState` üzerinden okuyacak, mock modülü tek
+değiştirilecek yer olacak.
+
+### Doğrulama durumu
+
+| Kontrol | Sonuç |
+|---------|-------|
+| `npm run typecheck` | ✅ temiz |
+| `npm run lint` | ✅ temiz |
+| Metro bundle (Android) | ✅ 2.6 MB |
+| Metro bundle (iOS) | ✅ başarılı |
+
+> Cihazda çalıştırma bu ortamda denenmedi (Xcode / Android SDK yok).
+> Doğrulama typecheck, lint ve iki platform için Metro bundle ile sınırlı.
 
 ---
 
@@ -140,17 +157,56 @@ Golden) ve dört `emphasis` seviyesi ile boyanır (`solid` / `tonal` / `outline`
 
 ---
 
+## Ekranlar
+
+Referanstaki on ekranın tamamı + beşinci sekmeyi karşılayan bir hub:
+
+| # | Ekran | Dosya | Öne çıkan |
+|---|-------|-------|-----------|
+| 1 | Splash | `SplashScreen.tsx` | Prosedürel skyline, wordmark letter-spacing açılımı, boot bar |
+| 2 | Login / Register | `AuthScreen.tsx` | Tek form, segmented control ile mod değişimi |
+| 3 | Dashboard | `DashboardScreen.tsx` | Kimlik header + kaynak pill'leri, olay akışı, günlük görev, 2'li özet, hızlı aksiyon grid'i |
+| 4 | Suçlar | `CrimesScreen.tsx` | Enerji kartı, zorluk filtresi, suç kartları, brifing sheet'i |
+| 5 | Şehir Haritası | `CityMapScreen.tsx` | Oransal konumlu node haritası, tedarik hatları, bölge sheet'i |
+| 6 | Mekanlar | `VenuesScreen.tsx` | Toplam gelir kartı, kategori filtresi, verimlilik ring'leri, FAB |
+| 7 | Şirket Detayı | `VenueDetailScreen.tsx` | Hero panel, 3'lü stat şeridi, yönetim listesi, gelir sparkline'ı |
+| 8 | Ar-Ge Merkezi | `ResearchScreen.tsx` | Canlı geri sayımlı aktif projeler + başlatılabilir projeler |
+| 9 | Karaborsa | `BlackMarketScreen.tsx` | Canlı fiyat tablosu, arama, al/sat sheet'i |
+| 10 | Profil | `ProfileScreen.tsx` | Kimlik hero'su + İstatistikler / Rozetler / Geçmiş sekmeleri |
+| — | Daha Fazlası | `MoreScreen.tsx` | Holding, borsa, PvP, aile, lojistik — 5. sekme hub'ı |
+
+Karaborsa, Ar-Ge ve Profil native stack üzerinden push edilir; iOS'ta geri
+kaydırma jesti platformun kendisidir.
+
+### Navigasyon
+
+`ANA SAYFA · SUÇLAR · ŞEHİR · MEKANLAR · DAHA FAZLASI`
+
+Floating glass plate, ekran kenarından yukarıda duruyor. Aktif ikon kırmızı
+neon + halo, pasif ikon gri. Aktif yuvanın animasyonu Reanimated ile UI
+thread'de sürülür — sekme değişiminde yeni ekran mount olurken bile kare
+düşmez.
+
+---
+
 ## Proje Yapısı
 
 ```
 src/
 ├── theme/          Tasarım token'ları — tek doğruluk kaynağı
 ├── components/     Ortak component kütüphanesi
-│   └── primitives/ Text, Icon, Gradient, Glass, Pressable
-├── hooks/          useCountdown vb.
-├── navigation/     Bottom nav + stack'ler
-└── screens/        Ekranlar
+│   ├── primitives/ Text, Icon, Gradient, GlassSurface, PressableScale
+│   └── decor/      CitySkyline, Crest, Sparkline (prosedürel — asset yok)
+├── hooks/          useCountdown
+├── utils/          format (para, yüzde, göreli zaman)
+├── data/           Oyun tipleri + mock state
+├── navigation/     RootNavigator, BottomTabBar, types
+└── screens/        11 ekran
 ```
+
+Uygulama hiçbir bitmap asset içermez. Skyline, arma ve grafiklerin tamamı
+SVG ile çizilir: çözünürlükten bağımsız, tema ile yeniden renklendirilebilir
+ve bundle'a kilobayt bile eklemez.
 
 ---
 

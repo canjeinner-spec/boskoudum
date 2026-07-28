@@ -9,7 +9,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import {palette, radius as radii, size as sizes, timing, toneRamp, type Tone} from '@/theme';
+import {palette, size as sizes, timing, toneRamp, type Tone} from '@/theme';
 import {Gradient} from './primitives/Gradient';
 
 export type ProgressBarProps = {
