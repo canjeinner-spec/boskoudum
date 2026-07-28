@@ -1,0 +1,29 @@
+node_modules/
+.DS_Store
+
+# Metro / bundler
+.metro-health-check*
+*.jsbundle
+
+# iOS
+ios/Pods/
+ios/build/
+ios/*.xcworkspace/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+!debug.keystore
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# Editor
+.vscode/
+.idea/

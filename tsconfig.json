@@ -1,0 +1,14 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    },
+    "jsx": "react-jsx",
+    "types": ["react"]
+  },
+  "include": ["src", "App.tsx", "index.js"],
+  "exclude": ["node_modules", "ios", "android"]
+}
