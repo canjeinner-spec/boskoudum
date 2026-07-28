@@ -31,8 +31,8 @@ type Destination = {
   caption: string;
   icon: IconName;
   tone: Tone;
-  /** Present when the tile opens a built screen. */
-  route?: keyof RootStackParamList;
+  /** Present when the tile opens a built screen. Both take no params. */
+  route?: 'BlackMarket' | 'Research';
   badge?: string;
 };
 
@@ -107,7 +107,7 @@ export const MoreScreen = () => {
 
   const open = (destination: Destination) => {
     if (destination.route) {
-      navigation.navigate(destination.route as 'BlackMarket');
+      navigation.navigate(destination.route);
       return;
     }
     toast.show({

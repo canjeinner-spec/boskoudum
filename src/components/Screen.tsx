@@ -72,6 +72,15 @@ export const Screen = ({
     spacing.xl +
     (tabBarInset ? sizes.tabBar + sizes.tabBarFloat : 0);
 
+  // The header floats over the scroll view so content passes beneath its
+  // blur. That means the scroll content has to open with the header's own
+  // height, which is only known once it has laid out.
+  const [headerHeight, setHeaderHeight] = React.useState(
+    header ? insets.top + sizes.headerCompact : 0,
+  );
+
+  const topInset = header ? headerHeight + spacing.xs : insets.top + spacing.md;
+
   const content = (
     <View style={[{paddingHorizontal: gutter}, styles.content]}>{children}</View>
   );
@@ -82,23 +91,40 @@ export const Screen = ({
 
       {ambient ? <AmbientBackdrop /> : null}
 
-      {header}
-
       {scrollable ? (
         <AnimatedScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
-          // iOS: let the content bounce past the header for the rubber-band
-          // feel that makes a scroll view read as native.
+          // The header supplies the top inset itself, so the platform must
+          // not add a second one on top of it.
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[{paddingBottom: bottomInset}, contentContainerStyle]}>
+          contentContainerStyle={[
+            {paddingTop: topInset, paddingBottom: bottomInset},
+            contentContainerStyle,
+          ]}>
           {content}
         </AnimatedScrollView>
       ) : (
-        content
+        <View style={[styles.content, {paddingTop: topInset, paddingBottom: bottomInset}]}>
+          {content}
+        </View>
       )}
+
+      {header ? (
+        <View
+          style={styles.header}
+          pointerEvents="box-none"
+          onLayout={event => {
+            const next = event.nativeEvent.layout.height;
+            if (Math.abs(next - headerHeight) > 0.5) {
+              setHeaderHeight(next);
+            }
+          }}>
+          {header}
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -156,5 +182,11 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
 });

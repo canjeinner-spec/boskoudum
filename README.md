@@ -51,7 +51,7 @@ değiştirilecek yer olacak.
 | Dil | TypeScript (strict) |
 | Navigasyon | React Navigation 7 (native-stack + bottom-tabs) |
 | Animasyon | React Native Reanimated 4 + Worklets |
-| Jest | Gesture Handler 3 |
+| Jest / Dokunma | Gesture Handler 3 |
 | 2D | React Native Skia 2, React Native SVG 15 |
 | Liste | FlashList 2 |
 | Depolama | MMKV 4 |

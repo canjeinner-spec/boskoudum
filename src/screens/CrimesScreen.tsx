@@ -1,7 +1,6 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
-import Animated, {FadeInDown} from 'react-native-reanimated';
-import {useSharedValue} from 'react-native-reanimated';
+import Animated, {FadeInDown, useSharedValue} from 'react-native-reanimated';
 import {
   Badge,
   BottomSheet,
