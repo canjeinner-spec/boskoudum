@@ -20,7 +20,14 @@ import {
 } from '@/components';
 import {radius, spacing, toneRamp} from '@/theme';
 import {money} from '@/utils/format';
-import {activeResearch, availableResearch, player} from '@/data/mock';
+import {
+  useActiveResearch,
+  useAvailableResearch,
+  useGameActions,
+  usePlayer,
+} from '@/data/GameProvider';
+import {RESEARCH_SLOTS} from '@/data/mockSource';
+import {refusalMessage} from '@/utils/refusal';
 import type {Research} from '@/data/types';
 import type {RootStackParamList} from '@/navigation/types';
 
@@ -36,10 +43,15 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Research'>;
 export const ResearchScreen = ({navigation}: Props) => {
   const toast = useToast();
   const scrollY = useSharedValue(0);
+  const activeResearch = useActiveResearch();
+  const availableResearch = useAvailableResearch();
+  const player = usePlayer();
+  const {startResearch} = useGameActions();
   const [starting, setStarting] = React.useState<Research | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
   const slotsUsed = activeResearch.length;
-  const slotsTotal = 4;
+  const slotsTotal = RESEARCH_SLOTS;
 
   return (
     <>
@@ -132,9 +144,24 @@ export const ResearchScreen = ({navigation}: Props) => {
                 {
                   label: `${money(starting.cost)} Öde ve Başlat`,
                   variant: 'primary',
-                  onPress: () => {
+                  loading: busy,
+                  onPress: async () => {
                     const project = starting;
+                    setBusy(true);
+                    const result = await startResearch(project.id);
+                    setBusy(false);
                     setStarting(null);
+
+                    if (!result.ok) {
+                      toast.show({
+                        title: 'Araştırma başlatılamadı',
+                        message: refusalMessage(result.reason),
+                        tone: 'amber',
+                        icon: 'info',
+                      });
+                      return;
+                    }
+
                     toast.show({
                       title: 'Araştırma başlatıldı',
                       message: `${project.name} yuvaya alındı.`,

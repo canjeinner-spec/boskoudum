@@ -21,8 +21,15 @@ import {
 } from '@/components';
 import {palette, radius, spacing} from '@/theme';
 import {money, perHour, relativeTime} from '@/utils/format';
-import {activeResearch, dailyTasks, events, player, quickActions} from '@/data/mock';
+import {
+  useActiveResearch,
+  useDailyTasks,
+  useEvents,
+  usePlayer,
+  useQuickActions,
+} from '@/data/GameProvider';
 import {useCountdown} from '@/hooks/useCountdown';
+import type {Player} from '@/data/types';
 import type {RootStackParamList} from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -40,17 +47,21 @@ const STEP = 55;
 export const DashboardScreen = () => {
   const navigation = useNavigation<Nav>();
   const toast = useToast();
+  const player = usePlayer();
+  const events = useEvents();
+  const dailyTasks = useDailyTasks();
+  const quickActions = useQuickActions();
+  const activeResearch = useActiveResearch();
 
-  const research = activeResearch[0]!;
-  const countdown = useCountdown(research.endsAt);
-  const researchProgress = research.durationMs
-    ? 1 - countdown.remainingMs / research.durationMs
-    : 0;
+  const research = activeResearch[0];
+  const countdown = useCountdown(research?.endsAt);
+  const researchProgress =
+    research?.durationMs ? 1 - countdown.remainingMs / research.durationMs : 0;
 
   return (
     <Screen>
       <Animated.View entering={FadeInDown.duration(420)} style={styles.header}>
-        <PlayerHeader onPress={() => navigation.navigate('Profile')} />
+        <PlayerHeader player={player} onPress={() => navigation.navigate('Profile')} />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(STEP).duration(420)}>
@@ -147,12 +158,12 @@ export const DashboardScreen = () => {
             Aktif Araştırma
           </Text>
           <Text variant="cardTitle" color="bright" numberOfLines={2} style={styles.researchName}>
-            {research.name}
+            {research?.name ?? 'Aktif araştırma yok'}
           </Text>
           <View style={styles.researchTimer}>
             <Icon name="clock" size={12} tone="cyan" />
             <Text variant="timer" color="cyan" style={styles.researchTime}>
-              {countdown.label}
+              {research ? countdown.label : '--:--'}
             </Text>
           </View>
           <ProgressBar value={researchProgress} tone="cyan" animated style={styles.researchBar} />
@@ -202,7 +213,7 @@ export const DashboardScreen = () => {
  * The identity block: portrait, name, level, XP bar, and the three resource
  * read-outs stacked to its right — the exact arrangement in the reference.
  */
-const PlayerHeader = ({onPress}: {onPress: () => void}) => (
+const PlayerHeader = ({player, onPress}: {player: Player; onPress: () => void}) => (
   <InteractiveCard
     glass
     padding={spacing.md}

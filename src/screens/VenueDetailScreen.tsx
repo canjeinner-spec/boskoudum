@@ -22,7 +22,8 @@ import {
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
 import {money, moneyCompact, percent} from '@/utils/format';
-import {venues} from '@/data/mock';
+import {useGameActions, useVenue} from '@/data/GameProvider';
+import {refusalMessage} from '@/utils/refusal';
 import type {RootStackParamList} from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VenueDetail'>;
@@ -39,17 +40,69 @@ export const VenueDetailScreen = ({route, navigation}: Props) => {
   const toast = useToast();
   const scrollY = useSharedValue(0);
   const {width} = useWindowDimensions();
+  const venue = useVenue(route.params.venueId);
+  const {collectIncome, upgradeVenue} = useGameActions();
   const [upgrading, setUpgrading] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
 
-  const venue = venues.find(v => v.id === route.params.venueId) ?? venues[0]!;
+  // A venue can disappear from under this screen — sold, seized in a raid.
+  // Popping is the right response; rendering a stale copy is not.
+  React.useEffect(() => {
+    if (!venue) {
+      navigation.goBack();
+    }
+  }, [navigation, venue]);
+
+  if (!venue) {
+    return null;
+  }
+
   const ramp = toneRamp(venue.tone);
 
-  const collect = () => {
+  const collect = async () => {
+    setBusy(true);
+    const result = await collectIncome(venue.id);
+    setBusy(false);
+
+    if (!result.ok) {
+      toast.show({
+        title: 'Gelir toplanamadı',
+        message: refusalMessage(result.reason),
+        tone: 'amber',
+        icon: 'info',
+      });
+      return;
+    }
+
     toast.show({
       title: 'Gelir toplandı',
-      message: `${money(venue.pending)} kasana eklendi.`,
+      message: `${money(result.collected)} kasana eklendi.`,
       tone: 'green',
       icon: 'cash',
+    });
+  };
+
+  const upgrade = async () => {
+    setBusy(true);
+    const result = await upgradeVenue(venue.id);
+    setBusy(false);
+    setUpgrading(false);
+
+    if (!result.ok) {
+      toast.show({
+        title: 'Yükseltme yapılamadı',
+        message: refusalMessage(result.reason),
+        tone: 'amber',
+        icon: 'info',
+      });
+      return;
+    }
+
+    toast.show({
+      title: 'Seviye atlandı',
+      message: `${venue.name} artık seviye ${result.newLevel}.`,
+      tone: 'gold',
+      icon: 'trophy',
     });
   };
 
@@ -227,6 +280,7 @@ export const VenueDetailScreen = ({route, navigation}: Props) => {
             size="md"
             icon="cash"
             onPress={collect}
+            loading={busy}
             disabled={venue.pending === 0}
             style={styles.action}
           />
@@ -253,15 +307,8 @@ export const VenueDetailScreen = ({route, navigation}: Props) => {
           {
             label: `${money(venue.upgradeCost)} Öde`,
             variant: 'golden',
-            onPress: () => {
-              setUpgrading(false);
-              toast.show({
-                title: 'Seviye atlandı',
-                message: `${venue.name} artık seviye ${venue.level + 1}.`,
-                tone: 'gold',
-                icon: 'trophy',
-              });
-            },
+            loading: busy,
+            onPress: upgrade,
           },
           {label: 'Vazgeç', variant: 'secondary', onPress: () => setUpgrading(false)},
         ]}>

@@ -20,7 +20,13 @@ import {
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
 import {money, percent} from '@/utils/format';
-import {cityControl, districts, player} from '@/data/mock';
+import {
+  useCityControl,
+  useDistricts,
+  useGameActions,
+  usePlayer,
+} from '@/data/GameProvider';
+import {refusalMessage} from '@/utils/refusal';
 import type {District} from '@/data/types';
 
 /**
@@ -35,7 +41,12 @@ export const CityMapScreen = () => {
   const toast = useToast();
   const scrollY = useSharedValue(0);
   const {width} = useWindowDimensions();
+  const districts = useDistricts();
+  const cityControl = useCityControl();
+  const player = usePlayer();
+  const {claimDistrict} = useGameActions();
   const [selected, setSelected] = React.useState<District | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
   const canvasWidth = width - spacing.xl * 2;
   const canvasHeight = canvasWidth * 1.15;
@@ -85,7 +96,7 @@ export const CityMapScreen = () => {
         </Animated.View>
 
         <View style={[styles.canvas, {height: canvasHeight}]}>
-          <MapBackdrop width={canvasWidth} height={canvasHeight} />
+          <MapBackdrop width={canvasWidth} height={canvasHeight} districts={districts} />
 
           {districts.map((district, i) => (
             <Animated.View
@@ -136,12 +147,27 @@ export const CityMapScreen = () => {
         {selected ? (
           <DistrictBriefing
             district={selected}
-            onAttack={() => {
+            busy={busy}
+            onAttack={async () => {
               const target = selected;
+              setBusy(true);
+              const result = await claimDistrict(target.id);
+              setBusy(false);
               setSelected(null);
+
+              if (!result.ok) {
+                toast.show({
+                  title: 'Saldırı başlatılamadı',
+                  message: refusalMessage(result.reason),
+                  tone: 'amber',
+                  icon: 'info',
+                });
+                return;
+              }
+
               toast.show({
-                title: `${target.name} kuşatılıyor`,
-                message: 'Ekibin yola çıktı. Sonuç birazdan gelecek.',
+                title: `${target.name} bölgesinde ilerleme`,
+                message: `Kontrol payın ${percent(result.control)} oldu.`,
                 tone: 'crimson',
                 icon: 'swords',
               });
@@ -154,7 +180,15 @@ export const CityMapScreen = () => {
 };
 
 /** Radial haze plus the supply lines that join the districts. */
-const MapBackdrop = ({width, height}: {width: number; height: number}) => (
+const MapBackdrop = ({
+  width,
+  height,
+  districts,
+}: {
+  width: number;
+  height: number;
+  districts: District[];
+}) => (
   <View pointerEvents="none" style={styles.backdrop}>
     <Svg width={width} height={height}>
       <Defs>
@@ -229,7 +263,15 @@ const DistrictNode = ({district, onPress}: {district: District; onPress: () => v
   );
 };
 
-const DistrictBriefing = ({district, onAttack}: {district: District; onAttack: () => void}) => (
+const DistrictBriefing = ({
+  district,
+  busy,
+  onAttack,
+}: {
+  district: District;
+  busy: boolean;
+  onAttack: () => void;
+}) => (
   <View style={styles.sheet}>
     <View style={styles.sheetBadges}>
       <Badge label={`Seviye ${district.level}`} tone={district.tone} icon={district.icon} />
@@ -267,6 +309,7 @@ const DistrictBriefing = ({district, onAttack}: {district: District; onAttack: (
     <Button
       label={district.locked ? 'Kilitli' : 'Bölgeyi Ele Geçir'}
       onPress={onAttack}
+      loading={busy}
       variant="primary"
       size="lg"
       disabled={district.locked}

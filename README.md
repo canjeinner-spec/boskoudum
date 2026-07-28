@@ -13,38 +13,179 @@ React Native ile geliştirilen, App Store'da görülebilecek AAA kalitesinde pre
 
 ## Durum / Nerede Kaldık
 
+### Tamamlanan temel
+
 | # | Aşama | Durum |
 |---|-------|-------|
-| 0 | Proje iskeleti + tasarım token sistemi | ✅ Tamam |
-| 1 | Ortak component kütüphanesi | ✅ Tamam |
-| 2 | Navigasyon (floating blur bottom nav + native stack) | ✅ Tamam |
-| 3 | Ekranlar 1–10 (+ Daha Fazlası hub'ı) | ✅ Tamam |
-| 4 | Mock veri katmanı + formatlayıcılar | ✅ Tamam |
-| 5 | **Expo SDK 54'e geçiş + çalışan tünel** | ✅ Tamam |
-| 6 | Kalıcı store + gerçek oyun state'i (dev build gerekir) | ⏳ Sırada |
-| 7 | Skia efektleri (parçacık, neon shader, harita ışıklandırma) | ⏳ Sırada |
-| 8 | FlashList'e geçiş (uzun listeler) + Hero transition | ⏳ Sırada |
+| A | Proje iskeleti + tasarım token sistemi | ✅ |
+| B | Ortak component kütüphanesi | ✅ |
+| C | Navigasyon (floating blur bottom nav + native stack) | ✅ |
+| D | Ekranlar 1–10 (+ Daha Fazlası hub'ı) | ✅ |
+| E | Expo SDK 54'e geçiş + çalışan Bolt tüneli | ✅ |
 
-**Sıradaki adım:** Aşama 6 — `src/data/mock.ts` yerine kalıcı oyun state'i;
-ekranlar `useGameState` üzerinden okuyacak, mock modülü tek değiştirilecek
-yer olacak.
+### Ürün yol haritası
 
-### Doğrulama durumu
+Aşağıdaki sıralama ürün önceliklendirmesidir. **Sırayla, faz faz ilerlenir.**
+Her faz bitince bu tablo ve altındaki "Faz günlüğü" güncellenir.
 
-| Kontrol | Sonuç |
-|---------|-------|
-| `npx expo-doctor` | ✅ 18/18 |
-| `npm run typecheck` | ✅ temiz |
-| `npm run lint` | ✅ temiz |
-| `expo export` — iOS | ✅ 3.92 MB (1404 modül) |
-| `expo export` — Android | ✅ 1403 modül |
-| Bolt tüneli — manifest | ✅ HTTP 200, ~260 ms |
-| Bolt tüneli — gerçek bundle | ✅ HTTP 200, 9.5 MB indirildi |
+| Faz | Kapsam | Durum |
+|-----|--------|-------|
+| **0** | **Veri katmanı sınırı — Supabase hazırlığı** | ✅ Tamam |
+| **1** | Sinematik görsel sistemi + Netflix tarzı şirket kartları | 🔨 Devam |
+| **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | ⏳ |
+| **3** | Şirket detay sayfası — oyunun amiral gemisi ekranı | ⏳ |
+| **4** | Ar-Ge teknoloji ağacı (liste değil, gerçek ağaç) | ⏳ |
+| **5** | Holding sistemi | ⏳ |
+| **6** | Şehir haritası büyütme (canlı cyberpunk şehir) | ⏳ |
+| **7** | Profil — karakter renderı + ekipman | ⏳ |
+| **8** | Banka (kredi risk puanı, gerçek bankacılık mantığı) | ⏳ |
+| **9** | Borsa (mum grafiği, hacim, haber) | ⏳ |
+| **10** | Karaborsa — çok daha karanlık, neon | ⏳ |
+| **11** | Yeni sistemler (18 adet, alt gruplara bölünmüş) | ⏳ |
 
-> Tünel uçtan uca doğrulandı — sadece "URL basıyor" değil, gerçek uygulama
-> bundle'ı tünel üzerinden indirildi. **Telefonda gözle doğrulama yapılmadı**;
-> ekranların mockup'la birebir örtüşüp örtüşmediğini uygulamayı Expo Go'da
-> açıp görmen gerekiyor.
+---
+
+## Faz Planı — Detay
+
+### Faz 0 — Veri katmanı sınırı ⚠️ ÖNCELİKLİ
+
+**Neden senin sıralamandan önce:** Şu an ekranlar `src/data/mock.ts`'i
+doğrudan import ediyor. Bunun üstüne 11 faz UI yığılırsa Supabase'e geçerken
+20+ ekranı tek tek elden geçirmek gerekir. Sınırı **şimdi** çizmek bir günlük
+iş; sonra çizmek haftalık.
+
+- `GameSource` arayüzü — tüm veri erişiminin tek sözleşmesi (async)
+- `mockSource` — mevcut mock verisiyle arayüzü karşılayan implementasyon
+- `GameProvider` + `useGameState()` / `usePlayer()` / `useVenues()` hook'ları
+- Ekranlar `mock.ts` yerine hook'lardan okur
+- Mutasyonlar (`collectIncome`, `upgradeVenue`, `startResearch`, `trade`)
+  arayüz üzerinden geçer
+
+**Supabase'e geçiş bundan sonra:** `supabaseSource.ts` yazılır, `GameProvider`
+içindeki tek satır değişir. Ekranlara dokunulmaz.
+
+### Faz 1 — Sinematik görsel sistemi
+
+Şirket kartları "kart" olmaktan çıkıp **poster** olacak (Netflix mantığı).
+
+- `VenueArt` — mekan türüne göre prosedürel sinematik sahne
+  (otopark, gece kulübü, kumarhane, restoran, fabrika, lojistik, yazılım,
+  ar-ge, banka, rafineri, liman, veri merkezi …)
+- Her sahne: katmanlı siluet + neon tabela + ışık huzmeleri + vignette,
+  tone sisteminden renklenir
+- Kartın üst ~%40'ı görsel, altına gradient scrim, üzerine başlık
+- **Gerçek görsel geldiğinde:** `Venue.artwork?: {uri}` alanı doluysa
+  prosedürel sahne yerine o basılır. Supabase Storage URL'i tek alan.
+
+### Faz 2 — Dashboard genişletme
+Günlük görevler (var) · Battle Pass · aktif araştırma (var) · aktif üretim ·
+bekleyen gelir toplamı · son saldırılar · haber akışı · şehir ekonomisi.
+
+### Faz 3 — Şirket detay sayfası
+Büyük sinematik kapak · premium blur header · canlı istatistikler
+(doluluk, personel, müşteri memnuniyeti, güvenlik, temizlik, VIP) ·
+personel yönetimi · yükseltmeler · gelir grafikleri · animasyonlu ilerleme ·
+büyük aksiyon butonları.
+
+### Faz 4 — Ar-Ge teknoloji ağacı
+Liste değil, gerçek ağaç: düğümler, bağlantı çizgileri, kilitli/açık
+durumlar, ön koşullar. Clash of Clans laboratuvarı mantığı.
+
+### Faz 5 — Holding
+Servet · şirket sayısı · çalışan · CEO · alt şirketler hiyerarşisi.
+Gerçekten holding hissi verecek.
+
+### Faz 6 — Şehir haritası
+Canlı, animasyonlu cyberpunk şehir. District'ler, oyuncular, mekanlar,
+kontrol bölgeleri. Skia'ya geçiş burada olacak.
+
+### Faz 7 — Profil
+Karakter renderı (takım elbise, silah, saat, araba, malikane) · rozetler ·
+ünvanlar.
+
+### Faz 8 — Banka
+Net servet · nakit · kasa · yatırım · krediler · **kredi risk puanı** ve
+**çekilebilir kredi** — gerçek bankacılık mantığıyla.
+
+### Faz 9 — Borsa
+Canlı mum grafiği · hacim · son haberler · yükselen hisseler.
+
+### Faz 10 — Karaborsa
+Çok daha karanlık. Kasalar, silah, elmas, altın, kaçak elektronik,
+uyuşturucu. Canlı fiyat.
+
+### Faz 11 — Yeni sistemler
+
+Tek fazda değil, üç dalgada:
+
+| Dalga | Sistemler |
+|-------|-----------|
+| 11a — Suç döngüsü | Hastane · Hapishane · Polis · Avukat · Sigorta · Casusluk |
+| 11b — Ticaret | Müzayede · Açık Pazar · Kargo · Depolar |
+| 11c — Sanayi | Fabrikalar · Elektrik Santrali · Liman · Havalimanı · Reklam Ajansı · Veri Merkezi · Siber Güvenlik · Yapay Zekâ Merkezi |
+
+---
+
+## Faz Günlüğü
+
+Her faz burada, ne yapıldığı ve nerede kalındığıyla kaydedilir.
+
+### Faz 0 — Veri katmanı sınırı · ✅ Tamam
+
+**Ne yapıldı**
+
+| Dosya | Rol |
+|-------|-----|
+| `src/data/source.ts` | `GameSource` arayüzü + `GameSnapshot` + domain sonuç tipleri |
+| `src/data/mockSource.ts` | Arayüzün in-memory implementasyonu |
+| `src/data/GameProvider.tsx` | Provider + okuma hook'ları + aksiyonlar |
+| `src/utils/refusal.ts` | Ret sebebi → Türkçe metin eşlemesi |
+
+**Kurallar (bunlara uyulduğu sürece Supabase sorunsuz takılır)**
+
+1. **Ekranlar `mock.ts` import etmez.** Sadece `@/data/GameProvider`
+   hook'larından okur. 9 ekranın tamamı geçirildi.
+2. **`GameSource`'un her metodu async.** Mock bile 180 ms gecikme simüle
+   ediyor — böylece loading/disabled durumları geliştirme sırasında
+   gerçekten test ediliyor, Supabase bağlanınca keşfedilmiyor.
+3. **Veri katmanı sunum bilmez.** Mutasyonlar renk/ikon/metin döndürmez;
+   makine-okunur `RefusalReason` döndürür. Sunucu bir toast tonu
+   döndürmeyeceği için sözleşme baştan öyle kuruldu.
+4. **Her mutasyon `patch` döner.** Provider onu snapshot'a uygular.
+   Supabase'de bu, güncellenen satırların dönmesine birebir karşılık gelir.
+
+**Mutasyonlar artık gerçek.** Gelir topla → `pending` sıfırlanır, kasa artar,
+olay akışına düşer. Yükselt → seviye, saatlik gelir, doluluk ve bir sonraki
+maliyet güncellenir. Suç işle → enerji düşer, XP artar, başarı `successRate`
+ile hesaplanır. Al/sat → stok ve kasa değişir, komisyon uygulanır.
+
+**Supabase'e geçiş adımları (ileride)**
+
+```
+1. src/data/supabaseSource.ts yaz — GameSource'u karşıla
+2. App.tsx → <GameProvider source={supabaseSource}>
+3. Bitti. Hiçbir ekrana dokunulmaz.
+```
+
+`GameSnapshot` alanları hedef tablo şemasıdır:
+
+| Snapshot alanı | Supabase tablosu |
+|----------------|------------------|
+| `player` | `players` (1 satır, auth.uid ile) |
+| `events` / `profileHistory` | `events` (player_id, created_at) |
+| `crimes` | `crimes` (statik katalog) |
+| `districts` + `cityControl` | `districts` + `district_control` |
+| `venues` | `venues` (player_id FK) |
+| `activeResearch` / `availableResearch` | `research` + `player_research` |
+| `marketGoods` + `marketRefreshAt` | `market_goods` (fiyatlar cron ile tick) |
+| `achievements` | `achievements` + `player_achievements` |
+| `dailyTasks` / `quickActions` | `daily_tasks` / statik katalog |
+
+Mutasyonlar Postgres fonksiyonu / Edge Function olmalı — istemci `cash`
+kolonunu doğrudan yazamamalı. `RefusalReason` değerleri fonksiyonun hata
+kodlarına birebir karşılık gelecek.
+
+---
 
 ---
 

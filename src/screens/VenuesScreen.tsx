@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import {radius, spacing, toneRamp} from '@/theme';
 import {money, perHour} from '@/utils/format';
-import {venues} from '@/data/mock';
+import {useVenues} from '@/data/GameProvider';
 import {VENUE_CATEGORY_LABEL, type Venue, type VenueCategory} from '@/data/types';
 import type {RootStackParamList} from '@/navigation/types';
 
@@ -44,20 +44,21 @@ export const VenuesScreen = () => {
   const navigation = useNavigation<Nav>();
   const toast = useToast();
   const scrollY = useSharedValue(0);
+  const venues = useVenues();
   const [filter, setFilter] = React.useState<Filter>('hepsi');
 
   const visible = React.useMemo(
     () => (filter === 'hepsi' ? venues : venues.filter(v => v.category === filter)),
-    [filter],
+    [filter, venues],
   );
 
   const totalHourly = React.useMemo(
     () => venues.reduce((sum, venue) => sum + venue.hourlyIncome, 0),
-    [],
+    [venues],
   );
   const totalPending = React.useMemo(
     () => venues.reduce((sum, venue) => sum + venue.pending, 0),
-    [],
+    [venues],
   );
 
   return (

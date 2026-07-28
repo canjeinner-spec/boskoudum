@@ -19,7 +19,8 @@ import {
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
 import {money, percent} from '@/utils/format';
-import {crimes, player} from '@/data/mock';
+import {useCrimes, useGameActions, usePlayer} from '@/data/GameProvider';
+import {refusalMessage} from '@/utils/refusal';
 import {DIFFICULTY_LABEL, DIFFICULTY_TONE, type Crime, type Difficulty} from '@/data/types';
 
 type Filter = 'hepsi' | Difficulty;
@@ -42,24 +43,41 @@ const FILTERS = [
 export const CrimesScreen = () => {
   const toast = useToast();
   const scrollY = useSharedValue(0);
+  const crimes = useCrimes();
+  const player = usePlayer();
+  const {commitCrime} = useGameActions();
   const [filter, setFilter] = React.useState<Filter>('hepsi');
   const [selected, setSelected] = React.useState<Crime | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
   const visible = React.useMemo(
     () => (filter === 'hepsi' ? crimes : crimes.filter(c => c.difficulty === filter)),
-    [filter],
+    [crimes, filter],
   );
 
-  const commit = (crime: Crime) => {
+  const commit = async (crime: Crime) => {
+    setBusy(true);
+    const result = await commitCrime(crime.id);
+    setBusy(false);
     setSelected(null);
-    const success = Math.random() < crime.successRate;
+
+    if (!result.ok) {
+      toast.show({
+        title: 'Suç işlenemedi',
+        message: refusalMessage(result.reason),
+        tone: 'amber',
+        icon: 'info',
+      });
+      return;
+    }
+
     toast.show({
-      title: success ? `${crime.name} başarılı` : `${crime.name} başarısız`,
-      message: success
-        ? `${money(crime.payout)} kazandın · ${crime.energyCost} enerji harcandı`
-        : 'Yakalandın. Enerjin gitti, kazanç yok.',
-      tone: success ? 'green' : 'danger',
-      icon: success ? 'check' : 'handcuffs',
+      title: result.success ? `${crime.name} başarılı` : `${crime.name} başarısız`,
+      message: result.success
+        ? `${money(result.payout)} kazandın · ${result.energySpent} enerji harcandı`
+        : `Yakalandın. ${result.energySpent} enerji gitti, kazanç yok.`,
+      tone: result.success ? 'green' : 'danger',
+      icon: result.success ? 'check' : 'handcuffs',
     });
   };
 
@@ -108,7 +126,7 @@ export const CrimesScreen = () => {
         subtitle={selected?.description}
         height={0.56}>
         {selected ? (
-          <CrimeBriefing crime={selected} onCommit={() => commit(selected)} />
+          <CrimeBriefing crime={selected} busy={busy} onCommit={() => commit(selected)} />
         ) : null}
       </BottomSheet>
     </>
@@ -190,7 +208,15 @@ const CrimeCard = ({
 };
 
 /** The confirmation sheet: odds, cost, reward, and the commit button. */
-const CrimeBriefing = ({crime, onCommit}: {crime: Crime; onCommit: () => void}) => {
+const CrimeBriefing = ({
+  crime,
+  busy,
+  onCommit,
+}: {
+  crime: Crime;
+  busy: boolean;
+  onCommit: () => void;
+}) => {
   const tone = DIFFICULTY_TONE[crime.difficulty];
 
   return (
@@ -228,6 +254,7 @@ const CrimeBriefing = ({crime, onCommit}: {crime: Crime; onCommit: () => void}) 
       <Button
         label="Suçu İşle"
         onPress={onCommit}
+        loading={busy}
         variant="primary"
         size="lg"
         style={styles.sheetButton}

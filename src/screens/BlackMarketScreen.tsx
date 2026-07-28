@@ -20,8 +20,15 @@ import {
   useToast,
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
-import {money, number as formatNumber, signedPercent} from '@/utils/format';
-import {marketGoods, marketRefreshAt, player} from '@/data/mock';
+import {money, number as formatNumber, percent, signedPercent} from '@/utils/format';
+import {
+  useGameActions,
+  useMarketGoods,
+  useMarketRefreshAt,
+  usePlayer,
+} from '@/data/GameProvider';
+import {MARKET_COMMISSION} from '@/data/mockSource';
+import {refusalMessage} from '@/utils/refusal';
 import type {MarketGood} from '@/data/types';
 import {useCountdown} from '@/hooks/useCountdown';
 import type {RootStackParamList} from '@/navigation/types';
@@ -46,11 +53,16 @@ const FILTERS = [
 export const BlackMarketScreen = ({navigation}: Props) => {
   const toast = useToast();
   const scrollY = useSharedValue(0);
+  const marketGoods = useMarketGoods();
+  const marketRefreshAt = useMarketRefreshAt();
+  const player = usePlayer();
+  const {trade} = useGameActions();
   const countdown = useCountdown(marketRefreshAt);
   const [filter, setFilter] = React.useState<Filter>('hepsi');
   const [query, setQuery] = React.useState('');
   const [searching, setSearching] = React.useState(false);
   const [selected, setSelected] = React.useState<MarketGood | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
   const visible = React.useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('tr-TR');
@@ -60,15 +72,31 @@ export const BlackMarketScreen = ({navigation}: Props) => {
         needle.length === 0 || good.name.toLocaleLowerCase('tr-TR').includes(needle);
       return matchesCategory && matchesQuery;
     });
-  }, [filter, query]);
+  }, [filter, marketGoods, query]);
 
-  const trade = (good: MarketGood, side: 'al' | 'sat') => {
+  const runTrade = async (good: MarketGood, side: 'buy' | 'sell') => {
+    setBusy(true);
+    const result = await trade(good.id, side, 1);
+    setBusy(false);
+
+    if (!result.ok) {
+      toast.show({
+        title: side === 'buy' ? 'Alım yapılamadı' : 'Satış yapılamadı',
+        message: refusalMessage(result.reason),
+        tone: 'amber',
+        icon: 'info',
+      });
+      return;
+    }
+
     setSelected(null);
     toast.show({
-      title: side === 'al' ? `${good.name} alındı` : `${good.name} satıldı`,
-      message: `${money(good.price)} · ${side === 'al' ? 'kasadan düşüldü' : 'kasana eklendi'}`,
-      tone: side === 'al' ? 'crimson' : 'green',
-      icon: side === 'al' ? 'market' : 'cash',
+      title: side === 'buy' ? `${good.name} alındı` : `${good.name} satıldı`,
+      message: `${money(Math.abs(result.total))} · ${
+        side === 'buy' ? 'kasadan düşüldü' : 'kasana eklendi'
+      }`,
+      tone: side === 'buy' ? 'crimson' : 'green',
+      icon: side === 'buy' ? 'market' : 'cash',
     });
   };
 
@@ -199,10 +227,10 @@ export const BlackMarketScreen = ({navigation}: Props) => {
               <Divider gap={spacing.xs} />
               <ListItem
                 title="Satış fiyatı"
-                subtitle="Karaborsa komisyonu %4"
+                subtitle={`Karaborsa komisyonu ${percent(MARKET_COMMISSION)}`}
                 icon="cash"
                 tone="green"
-                value={money(Math.round(selected.price * 0.96))}
+                value={money(Math.round(selected.price * (1 - MARKET_COMMISSION)))}
                 valueTone="green"
               />
               <Divider gap={spacing.xs} />
@@ -221,7 +249,8 @@ export const BlackMarketScreen = ({navigation}: Props) => {
                 variant="primary"
                 size="md"
                 icon="plus"
-                onPress={() => trade(selected, 'al')}
+                loading={busy}
+                onPress={() => runTrade(selected, 'buy')}
                 style={styles.sheetAction}
               />
               <Button
@@ -229,8 +258,9 @@ export const BlackMarketScreen = ({navigation}: Props) => {
                 variant="success"
                 size="md"
                 icon="minus"
+                loading={busy}
                 disabled={selected.owned === 0}
-                onPress={() => trade(selected, 'sat')}
+                onPress={() => runTrade(selected, 'sell')}
                 style={styles.sheetAction}
               />
             </View>

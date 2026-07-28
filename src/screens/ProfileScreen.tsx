@@ -19,7 +19,12 @@ import {
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
 import {number as formatNumber, relativeTime} from '@/utils/format';
-import {achievements, player, profileHistory, profileStats} from '@/data/mock';
+import {
+  useAchievements,
+  usePlayer,
+  useProfileHistory,
+  useProfileStats,
+} from '@/data/GameProvider';
 import type {Achievement} from '@/data/types';
 import type {RootStackParamList} from '@/navigation/types';
 
@@ -41,6 +46,10 @@ const TABS = [
  */
 export const ProfileScreen = ({navigation}: Props) => {
   const scrollY = useSharedValue(0);
+  const player = usePlayer();
+  const profileStats = useProfileStats();
+  const achievements = useAchievements();
+  const profileHistory = useProfileHistory();
   const [tab, setTab] = React.useState<Tab>('istatistikler');
 
   const unlocked = achievements.filter(a => a.unlocked).length;

@@ -19,7 +19,7 @@ import {
 } from '@/components';
 import {radius, spacing, toneRamp, type Tone} from '@/theme';
 import {money, perHour} from '@/utils/format';
-import {player} from '@/data/mock';
+import {usePlayer} from '@/data/GameProvider';
 import type {IconName} from '@/components';
 import type {RootStackParamList} from '@/navigation/types';
 
@@ -104,6 +104,7 @@ export const MoreScreen = () => {
   const navigation = useNavigation<Nav>();
   const toast = useToast();
   const scrollY = useSharedValue(0);
+  const player = usePlayer();
 
   const open = (destination: Destination) => {
     if (destination.route) {
