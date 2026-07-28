@@ -27,8 +27,6 @@ export type RingProgressProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-let uid = 0;
-
 /**
  * Circular progress ring — the occupancy / efficiency dial used on venue
  * cards and the company detail header.
@@ -46,7 +44,9 @@ export const RingProgress = ({
   delay = 0,
   style,
 }: RingProgressProps) => {
-  const id = React.useMemo(() => `ring-${(uid += 1)}`, []);
+  // useId gives a stable per-instance id; the colons it contains are
+  // not valid inside an SVG url(#…) reference, so they are stripped.
+  const id = `ring-${React.useId().replace(/:/g, '')}`;
   const ramp = toneRamp(tone);
   const target = Math.min(Math.max(value, 0), 1);
 

@@ -1,10 +1,11 @@
 /**
  * PUSU — entry point.
- * Gesture handler must be imported before anything touches the navigation tree.
+ *
+ * `registerRootComponent` calls AppRegistry.registerComponent('main', ...)
+ * and additionally sets up the Expo Go / dev-client environment, so this is
+ * the entry that has to be used rather than a bare AppRegistry call.
  */
-import 'react-native-gesture-handler';
-import {AppRegistry} from 'react-native';
+import {registerRootComponent} from 'expo';
 import App from './App';
-import {name as appName} from './app.json';
 
-AppRegistry.registerComponent(appName, () => App);
+registerRootComponent(App);

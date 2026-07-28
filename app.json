@@ -1,4 +1,38 @@
 {
-  "name": "pusu",
-  "displayName": "PUSU"
+  "expo": {
+    "name": "PUSU",
+    "slug": "pusu",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "pusu",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#090909",
+    "primaryColor": "#E2142F",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pusu.game",
+      "userInterfaceStyle": "dark"
+    },
+    "android": {
+      "package": "com.pusu.game",
+      "userInterfaceStyle": "dark",
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#090909"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#090909",
+          "resizeMode": "contain"
+        }
+      ]
+    ]
+  }
 }

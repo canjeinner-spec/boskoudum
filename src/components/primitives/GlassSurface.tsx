@@ -1,20 +1,20 @@
 import React from 'react';
 import {Platform, StyleSheet, View, type ViewProps, type ViewStyle} from 'react-native';
-import {BlurView} from '@react-native-community/blur';
+import {BlurView} from 'expo-blur';
 import {palette, radius as radii} from '@/theme';
 
 export type GlassIntensity = 'thin' | 'regular' | 'thick' | 'chrome';
 
 /**
- * Blur amounts, tuned per platform.
+ * Blur intensity on expo-blur's 0–100 scale, tuned per platform.
  *
- * iOS runs a real UIVisualEffectView, so the numbers map onto Apple's own
- * material scale. Android's implementation is a render-effect blur that
- * reads noticeably weaker at the same value, hence the higher amounts.
+ * iOS runs a real UIVisualEffectView, so these map onto Apple's own material
+ * ladder. Android's Dimezis render-effect blur reads noticeably weaker at the
+ * same value, hence the higher numbers.
  */
-const blurAmount: Record<GlassIntensity, number> = Platform.select({
-  ios: {thin: 12, regular: 22, thick: 34, chrome: 46},
-  default: {thin: 16, regular: 26, thick: 40, chrome: 54},
+const blurIntensity: Record<GlassIntensity, number> = Platform.select({
+  ios: {thin: 22, regular: 42, thick: 62, chrome: 82},
+  default: {thin: 30, regular: 52, thick: 74, chrome: 94},
 })!;
 
 /** Tint painted over the blur so glass stays noir instead of turning milky. */
@@ -39,9 +39,10 @@ export type GlassSurfaceProps = ViewProps & {
 /**
  * Glassmorphism surface: native blur + 10% white fill + hairline stroke.
  *
- * Android below API 31 has no render-effect blur, so `BlurView` degrades to
- * a plain overlay there. We compensate by raising the tint opacity, which
- * keeps contrast correct even when the backdrop isn't actually blurred.
+ * Android needs `experimentalBlurMethod` to blur at all — without it
+ * expo-blur draws a flat translucent overlay. Below API 31 there is no
+ * render-effect blur to opt into, so that path keeps the overlay and raises
+ * the tint instead, which holds contrast even with no real blur behind it.
  */
 export const GlassSurface = ({
   intensity = 'regular',
@@ -53,7 +54,7 @@ export const GlassSurface = ({
   children,
   ...rest
 }: GlassSurfaceProps) => {
-  const androidFallback = Platform.OS === 'android' && Platform.Version < 31;
+  const androidFallback = Platform.OS === 'android' && Number(Platform.Version) < 31;
 
   return (
     <View
@@ -67,10 +68,9 @@ export const GlassSurface = ({
       {!androidFallback && (
         <BlurView
           style={StyleSheet.absoluteFill}
-          blurType="dark"
-          blurAmount={blurAmount[intensity]}
-          // Only consulted on the pre-API-31 path, but harmless to always set.
-          reducedTransparencyFallbackColor={palette.neutral.surface}
+          tint="dark"
+          intensity={blurIntensity[intensity]}
+          experimentalBlurMethod="dimezisBlurView"
         />
       )}
       <View

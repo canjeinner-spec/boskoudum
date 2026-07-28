@@ -34,7 +34,6 @@ export const useCountdown = (endsAt?: number): Countdown => {
     if (endsAt === undefined) {
       return;
     }
-    setNow(Date.now());
     const id = setInterval(() => {
       const current = Date.now();
       setNow(current);

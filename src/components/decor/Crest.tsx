@@ -10,8 +10,6 @@ export type CrestProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-let uid = 0;
-
 /**
  * The PUSU crown mark that sits above the wordmark.
  *
@@ -19,7 +17,9 @@ let uid = 0;
  * a splash screen and still legible at 20 pt in a header.
  */
 export const Crest = ({size = 44, tone = palette.crimson.base, glow = true, style}: CrestProps) => {
-  const id = React.useMemo(() => `crest-${(uid += 1)}`, []);
+  // useId gives a stable per-instance id; the colons it contains are
+  // not valid inside an SVG url(#…) reference, so they are stripped.
+  const id = `crest-${React.useId().replace(/:/g, '')}`;
 
   return (
     <View

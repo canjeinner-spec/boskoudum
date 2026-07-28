@@ -63,14 +63,24 @@ export const BottomSheet = ({
 
   // Kept mounted for the duration of the exit animation.
   const [mounted, setMounted] = React.useState(visible);
+  const [wasVisible, setWasVisible] = React.useState(visible);
   const translateY = useSharedValue(sheetHeight);
   const scrim = useSharedValue(0);
 
   const unmount = React.useCallback(() => setMounted(false), []);
 
-  React.useEffect(() => {
+  // Mounting on the way in is derived during render, not in an effect:
+  // setting it from an effect would render the sheet's first frame unmounted
+  // and then cascade a second render to show it.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setMounted(true);
+    }
+  }
+
+  React.useEffect(() => {
+    if (visible) {
       translateY.value = sheetHeight;
       translateY.value = withSpring(0, spring.sheet);
       scrim.value = withTiming(1, timing.base);

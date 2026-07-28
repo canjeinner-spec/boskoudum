@@ -194,7 +194,7 @@ export const AuthScreen = ({navigation}: Props) => {
         </Animated.View>
 
         <Text variant="caption" color="tertiary" style={styles.legal}>
-          Devam ederek Kullanım Koşulları ve Gizlilik Politikası'nı kabul edersin.
+          {"Devam ederek Kullanım Koşulları ve Gizlilik Politikası'nı kabul edersin."}
         </Text>
       </KeyboardAvoidingView>
     </Screen>

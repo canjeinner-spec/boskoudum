@@ -27,3 +27,9 @@ yarn-error.log*
 # Editor
 .vscode/
 .idea/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts

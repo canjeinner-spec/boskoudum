@@ -57,13 +57,21 @@ export const Dialog = ({
 }: DialogProps) => {
   const ramp = toneRamp(tone);
   const [mounted, setMounted] = React.useState(visible);
+  const [wasVisible, setWasVisible] = React.useState(visible);
   const progress = useSharedValue(0);
 
   const unmount = React.useCallback(() => setMounted(false), []);
 
-  React.useEffect(() => {
+  // Derived during render rather than in an effect — see BottomSheet.
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setMounted(true);
+    }
+  }
+
+  React.useEffect(() => {
+    if (visible) {
       progress.value = 0;
       progress.value = withSpring(1, spring.bouncy);
     } else if (mounted) {

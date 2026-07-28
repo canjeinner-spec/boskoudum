@@ -44,6 +44,9 @@ export const TABS: readonly TabDescriptor[] = [
 
 declare global {
   namespace ReactNavigation {
+    // Empty by design: this is React Navigation's documented way to make
+    // every navigator in the app aware of the root param list.
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     interface RootParamList extends RootStackParamList {}
   }
 }

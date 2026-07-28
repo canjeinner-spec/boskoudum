@@ -32,8 +32,6 @@ const normalize = (colors: GradientProps['colors']): GradientStop[] => {
   return [...(colors as readonly GradientStop[])];
 };
 
-let uid = 0;
-
 /**
  * Absolutely-positioned gradient fill, drawn with SVG so it behaves the same
  * on both platforms and stays cheap enough to sit behind every card.
@@ -50,7 +48,9 @@ export const Gradient = ({
   children,
   ...rest
 }: GradientProps) => {
-  const id = React.useMemo(() => `grad-${(uid += 1)}`, []);
+  // useId gives a stable per-instance id; the colons it contains are
+  // not valid inside an SVG url(#…) reference, so they are stripped.
+  const id = `grad-${React.useId().replace(/:/g, '')}`;
   const stops = React.useMemo(() => normalize(colors), [colors]);
 
   return (

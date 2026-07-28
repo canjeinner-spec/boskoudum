@@ -16,8 +16,6 @@ export type SparklineProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-let uid = 0;
-
 /**
  * Income history chart — the "GELİR GEÇMİŞİ" panel on a venue.
  *
@@ -33,7 +31,9 @@ export const Sparkline = ({
   marker = true,
   style,
 }: SparklineProps) => {
-  const id = React.useMemo(() => `spark-${(uid += 1)}`, []);
+  // useId gives a stable per-instance id; the colons it contains are
+  // not valid inside an SVG url(#…) reference, so they are stripped.
+  const id = `spark-${React.useId().replace(/:/g, '')}`;
   const ramp = toneRamp(tone);
 
   const {line, area, last} = React.useMemo(

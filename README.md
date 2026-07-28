@@ -15,31 +15,109 @@ React Native ile geliştirilen, App Store'da görülebilecek AAA kalitesinde pre
 
 | # | Aşama | Durum |
 |---|-------|-------|
-| 0 | Proje iskeleti (RN 0.86 + TS + Reanimated 4 + Skia 2 + Nav 7) | ✅ Tamam |
-| 1 | Tasarım token sistemi (renk, spacing, tipografi, elevation, motion) | ✅ Tamam |
-| 2 | Ortak component kütüphanesi | ✅ Tamam |
-| 3 | Navigasyon (floating blur bottom nav + native stack) | ✅ Tamam |
-| 4 | Ekranlar 1–10 (+ Daha Fazlası hub'ı) | ✅ Tamam |
-| 5 | Mock veri katmanı + formatlayıcılar | ✅ Tamam |
-| 6 | MMKV kalıcı store + gerçek oyun state'i | ⏳ Sırada |
+| 0 | Proje iskeleti + tasarım token sistemi | ✅ Tamam |
+| 1 | Ortak component kütüphanesi | ✅ Tamam |
+| 2 | Navigasyon (floating blur bottom nav + native stack) | ✅ Tamam |
+| 3 | Ekranlar 1–10 (+ Daha Fazlası hub'ı) | ✅ Tamam |
+| 4 | Mock veri katmanı + formatlayıcılar | ✅ Tamam |
+| 5 | **Expo SDK 54'e geçiş + çalışan tünel** | ✅ Tamam |
+| 6 | Kalıcı store + gerçek oyun state'i (dev build gerekir) | ⏳ Sırada |
 | 7 | Skia efektleri (parçacık, neon shader, harita ışıklandırma) | ⏳ Sırada |
 | 8 | FlashList'e geçiş (uzun listeler) + Hero transition | ⏳ Sırada |
 
-**Sıradaki adım:** Aşama 6 — `src/data/mock.ts` yerine MMKV destekli gerçek
-oyun state'i; ekranlar `useGameState` üzerinden okuyacak, mock modülü tek
-değiştirilecek yer olacak.
+**Sıradaki adım:** Aşama 6 — `src/data/mock.ts` yerine kalıcı oyun state'i;
+ekranlar `useGameState` üzerinden okuyacak, mock modülü tek değiştirilecek
+yer olacak.
 
 ### Doğrulama durumu
 
 | Kontrol | Sonuç |
 |---------|-------|
+| `npx expo-doctor` | ✅ 18/18 |
 | `npm run typecheck` | ✅ temiz |
 | `npm run lint` | ✅ temiz |
-| Metro bundle (Android) | ✅ 2.6 MB |
-| Metro bundle (iOS) | ✅ başarılı |
+| `expo export` — iOS | ✅ 3.92 MB (1404 modül) |
+| `expo export` — Android | ✅ 1403 modül |
+| Bolt tüneli — manifest | ✅ HTTP 200, ~260 ms |
+| Bolt tüneli — gerçek bundle | ✅ HTTP 200, 9.5 MB indirildi |
 
-> Cihazda çalıştırma bu ortamda denenmedi (Xcode / Android SDK yok).
-> Doğrulama typecheck, lint ve iki platform için Metro bundle ile sınırlı.
+> Tünel uçtan uca doğrulandı — sadece "URL basıyor" değil, gerçek uygulama
+> bundle'ı tünel üzerinden indirildi. **Telefonda gözle doğrulama yapılmadı**;
+> ekranların mockup'la birebir örtüşüp örtüşmediğini uygulamayı Expo Go'da
+> açıp görmen gerekiyor.
+
+---
+
+## Çalıştırma — Tünel Kuralı (ÖNEMLİ)
+
+Bu proje **Claude Code on the web** (bulut sandbox) üzerinde geliştiriliyor.
+Telefon bu sandbox'a tünel olmadan bağlanamaz.
+
+### ✅ Kullanılacak komut — Bolt (Expo'nun kendi WebSocket tüneli)
+
+```bash
+EXPO_FORCE_WEBCONTAINER_ENV=1 npx expo start
+# veya kısayol:
+npm run tunnel
+```
+
+`--tunnel` bayrağına **gerek yok**. `EXPO_FORCE_WEBCONTAINER_ENV=1` tek başına
+yeterli.
+
+Metro şunu basar:
+
+```
+Waiting on http://<rastgele-alt-alan>.boltexpo.dev
+```
+
+Expo Go'da açılacak bağlantı — şemayı `exp://` yap:
+
+```
+exp://<rastgele-alt-alan>.boltexpo.dev
+```
+
+> Alt alan adı **her `expo start` çalıştırmasında değişir**. O session'da
+> Metro'nun bastığı satırdan oku.
+
+### ❌ Denenmeyecek komut — ngrok
+
+```bash
+npx expo start --tunnel   # ÇALIŞMAZ
+```
+
+`ngrok tunnel took too long to connect` ile düşer ve Metro'yu da beraberinde
+götürür. Kök neden: sandbox'ın zorunlu egress proxy'si ngrok'un
+sertifika-pinning'ini desteklemiyor. Bolt zaten çalıştığı için bu komuta hiç
+gerek yok — token ve zaman kaybetme.
+
+### Sadece sandbox içi doğrulama (dışarıdan görünmez)
+
+```bash
+npx expo start --clear
+```
+
+### Bolt tam olarak nedir
+
+ngrok değil — `@expo/cli`'nin içinde yerleşik bir mekanizma.
+`BundlerDevServer.js`:
+
+```js
+if (hostType === 'tunnel' && …) { tünel başlat }
+else if (envIsWebcontainer())  { tünel başlat }   // ← --tunnel'dan BAĞIMSIZ
+
+this.tunnel = envIsWebcontainer()
+  ? new AsyncWsTunnel(…)   // "Bolt" — wss://boltexpo.dev
+  : new AsyncNgrok(…);     // varsayılan — ngrok
+```
+
+`envIsWebcontainer()` → `EXPO_FORCE_WEBCONTAINER_ENV=1` ile tetiklenir.
+Normalde StackBlitz gibi tarayıcı-içi WebContainer ortamları için var; ngrok
+binary'si veya hesabı gerektirmediği için kısıtlı ağlarda ilk tercih.
+
+Kendi bilgisayarında (`git pull` sonrası) zorunlu egress proxy olmadığı için
+ngrok (`--tunnel`) da sorunsuz çalışır — ama Bolt komutu oradan da çalışır.
+
+---
 
 ---
 
@@ -47,15 +125,33 @@ değiştirilecek yer olacak.
 
 | Katman | Seçim |
 |--------|-------|
-| Framework | React Native 0.86 (New Architecture) |
+| Platform | **Expo SDK 54** (New Architecture) |
+| Framework | React Native 0.81.5 · React 19.1 |
 | Dil | TypeScript (strict) |
 | Navigasyon | React Navigation 7 (native-stack + bottom-tabs) |
-| Animasyon | React Native Reanimated 4 + Worklets |
-| Jest / Dokunma | Gesture Handler 3 |
-| 2D | React Native Skia 2, React Native SVG 15 |
+| Animasyon | Reanimated 4.1 + react-native-worklets |
+| Dokunma | Gesture Handler 2.28 |
+| 2D | React Native Skia 2.2, React Native SVG 15.12 |
 | Liste | FlashList 2 |
-| Depolama | MMKV 4 |
-| Blur | `@react-native-community/blur` (iOS `UIVisualEffectView`, Android RenderEffect) |
+| Blur | `expo-blur` (iOS `UIVisualEffectView`, Android Dimezis RenderEffect) |
+
+Tüm sürümler `npx expo install` ile SDK 54'e sabitlendi; `expo-doctor` 18/18
+geçiyor.
+
+### Expo Go uyumluluğu
+
+Kullanılan native modüllerin tamamı Expo Go'da gömülü geliyor — tünelden
+açtığında hiçbir şey eksik kalmıyor.
+
+**MMKV kaldırıldı.** Orijinal spec'te vardı ama Expo Go'da gömülü değil ve
+kodda hiçbir yerden import edilmiyordu; bırakmak `expo-doctor`'ı kirletiyordu.
+Kalıcı depolama Aşama 6'da geliyor — o noktada ya `expo-sqlite` (Expo Go'da
+çalışır) ya da bir **development build** ile MMKV tercih edilecek. Bu bir
+kapsam daralması: seni bilgilendirmek için not düşüyorum.
+
+`@react-native-community/blur` → `expo-blur` ile değiştirildi. Android'de
+gerçekten bulanıklaşması için `experimentalBlurMethod="dimezisBlurView"`
+gerekiyor; olmadan düz yarı-saydam bir katman çiziyor.
 
 ### Platform hedefleri
 
@@ -214,8 +310,7 @@ ve bundle'a kilobayt bile eklemez.
 
 ```bash
 npm install
-npm run pods      # yalnızca iOS
-npm run ios       # veya: npm run android
+npm run tunnel     # → exp://<alt-alan>.boltexpo.dev · Expo Go ile aç
 ```
 
 Doğrulama:
@@ -223,6 +318,9 @@ Doğrulama:
 ```bash
 npm run typecheck
 npm run lint
+npx expo-doctor
+npx expo export --platform ios      # bundle gerçekten derleniyor mu
 ```
 
-> Reanimated 4 yalnızca New Architecture ile çalışır (RN 0.86'da varsayılan).
+> Reanimated 4 yalnızca New Architecture ile çalışır — SDK 54'te varsayılan
+> açık (`newArchEnabled: true`).
