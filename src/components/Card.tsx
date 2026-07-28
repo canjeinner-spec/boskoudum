@@ -81,12 +81,22 @@ const Lift = ({
   level,
   tone,
   active,
+  radius = radii.xl,
+  fill = palette.neutral.card,
   style,
   children,
 }: {
   level: ElevationLevel;
   tone?: Tone;
   active?: boolean;
+  radius?: number;
+  /**
+   * Opaque colour behind the card. Glass variants pass the app background
+   * rather than the card fill, so the translucent surface still composites
+   * over near-black — what it would have seen anyway — while keeping the
+   * shadow on its fast path.
+   */
+  fill?: string;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) => {
@@ -96,6 +106,11 @@ const Lift = ({
     <View
       style={[
         elevations[level],
+        // An opaque fill and a matching radius let iOS compute the shadow
+        // from a rounded rect. Without them it has to rasterise the whole
+        // clipped subtree offscreen to read its alpha — once per card, per
+        // frame, which is the single most expensive thing a card can do.
+        {backgroundColor: fill, borderRadius: radius},
         ramp && {
           shadowColor: ramp.base,
           shadowOpacity: 0.5,
@@ -127,7 +142,7 @@ export const ElevatedCard = ({
   active,
   ...rest
 }: ElevatedCardProps) => (
-  <Lift level={level} tone={tone} active={active} style={style}>
+  <Lift level={level} tone={tone} active={active} radius={rest.radius} style={style}>
     <CardBody {...rest} tone={tone} active={active} fill={palette.neutral.card} />
   </Lift>
 );
@@ -137,6 +152,11 @@ export const ElevatedCard = ({
 export type GlassCardProps = BaseCardProps & {
   intensity?: GlassIntensity;
   level?: ElevationLevel;
+  /**
+   * Off by default: cards live in scrolling content, where a native blur
+   * re-samples its backdrop every frame. See `GlassSurface.blur`.
+   */
+  blur?: boolean;
 };
 
 /**
@@ -150,16 +170,24 @@ export const GlassCard = ({
   radius = radii.xl,
   tone,
   active,
+  blur = false,
   style,
   children,
 }: GlassCardProps) => {
   const ramp = tone ? toneRamp(tone) : undefined;
 
   return (
-    <Lift level={level} tone={tone} active={active} style={style}>
+    <Lift
+      level={level}
+      tone={tone}
+      active={active}
+      radius={radius}
+      fill={palette.neutral.void}
+      style={style}>
       <GlassSurface
         intensity={intensity}
         radius={radius}
+        blur={blur}
         borderColor={ramp ? (active ? ramp.base : ramp.line) : palette.glass.stroke}
         overlayColor={ramp && active ? ramp.wash : undefined}
         style={{padding}}>
@@ -179,6 +207,8 @@ export type InteractiveCardProps = ElevatedCardProps & {
   /** Renders on glass instead of the solid card fill. */
   glass?: boolean;
   intensity?: GlassIntensity;
+  /** See `GlassCard.blur`. Off by default for the same reason. */
+  blur?: boolean;
 };
 
 /**
@@ -192,6 +222,7 @@ export const InteractiveCard = ({
   accessibilityLabel,
   glass = false,
   intensity = 'regular',
+  blur = false,
   level = 'card',
   padding = spacing.lg,
   radius = radii.xl,
@@ -203,7 +234,13 @@ export const InteractiveCard = ({
   const ramp = tone ? toneRamp(tone) : undefined;
 
   return (
-    <Lift level={level} tone={tone} active={active} style={style}>
+    <Lift
+      level={level}
+      tone={tone}
+      active={active}
+      radius={radius}
+      fill={glass ? palette.neutral.void : palette.neutral.card}
+      style={style}>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -219,6 +256,7 @@ export const InteractiveCard = ({
           <GlassSurface
             intensity={intensity}
             radius={radius}
+            blur={blur}
             borderColor={ramp ? (active ? ramp.base : ramp.line) : palette.glass.stroke}
             overlayColor={ramp && active ? ramp.wash : undefined}
             style={{padding}}>

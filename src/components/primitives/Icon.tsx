@@ -44,35 +44,49 @@ export const Icon = ({
   // regardless of the box size.
   const weight = strokeWidth ?? (size >= 32 ? 1.5 : size <= 16 ? 2 : 1.75);
 
-  const glyph = (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d={path}
-        stroke={filled ? 'none' : resolved}
-        strokeWidth={filled ? 0 : weight}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill={filled ? resolved : 'none'}
-      />
-    </Svg>
-  );
-
-  if (!glow) {
-    return <View style={style}>{glyph}</View>;
-  }
-
   return (
-    <View
-      style={[
-        {
-          shadowColor: resolved,
-          shadowOffset: {width: 0, height: 0},
-          shadowRadius: size * 0.5,
-          shadowOpacity: 0.85,
-        },
-        style,
-      ]}>
-      {glyph}
+    <View style={style}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        {/* Bloom.
+         *
+         * Drawn as a fat, faint copy of the glyph underneath the real one,
+         * inside the same Svg. A `shadowRadius` on a wrapping View would
+         * look marginally softer, but iOS has to rasterise the subtree
+         * offscreen to derive a shadow from its alpha — and this prop is
+         * used on around forty glyphs across the app, so that was forty
+         * offscreen passes per frame. Two paths in one existing Svg cost
+         * nothing extra. */}
+        {glow ? (
+          <>
+            <Path
+              d={path}
+              stroke={filled ? 'none' : resolved}
+              strokeWidth={filled ? 0 : weight * 3.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill={filled ? resolved : 'none'}
+              opacity={0.16}
+            />
+            <Path
+              d={path}
+              stroke={filled ? 'none' : resolved}
+              strokeWidth={filled ? 0 : weight * 1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill={filled ? resolved : 'none'}
+              opacity={0.24}
+            />
+          </>
+        ) : null}
+        <Path
+          d={path}
+          stroke={filled ? 'none' : resolved}
+          strokeWidth={filled ? 0 : weight}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill={filled ? resolved : 'none'}
+        />
+      </Svg>
     </View>
   );
 };

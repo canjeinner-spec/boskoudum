@@ -26,7 +26,7 @@ export type StatsCardProps = {
  * is the rule that makes money read green, gold read gold and losses read
  * red across every screen without any per-screen styling.
  */
-export const StatsCard = ({
+export const StatsCard = React.memo(({
   label,
   value,
   caption,
@@ -84,7 +84,9 @@ export const StatsCard = ({
       ) : null}
     </Container>
   );
-};
+});
+
+StatsCard.displayName = 'StatsCard';
 
 // ── Resource pill ────────────────────────────────────────────────────────
 

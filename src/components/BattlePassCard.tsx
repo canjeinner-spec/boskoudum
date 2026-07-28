@@ -28,7 +28,7 @@ export type BattlePassCardProps = {
  * any label: claimed is dimmed with a tick, claimable pulses in its tone,
  * locked is grey, premium carries a gold ring.
  */
-export const BattlePassCard = ({
+export const BattlePassCard = React.memo(({
   pass,
   onClaim,
   claimingLevel = null,
@@ -123,7 +123,9 @@ export const BattlePassCard = ({
       ) : null}
     </ElevatedCard>
   );
-};
+});
+
+BattlePassCard.displayName = 'BattlePassCard';
 
 const TierNode = ({
   tier,

@@ -61,7 +61,10 @@ const MainTabs = () => (
       sceneStyle: {backgroundColor: palette.neutral.void},
       // Detaching keeps memory flat; the dashboard and map are heavy scenes.
       lazy: true,
-      animation: 'shift',
+      // 'shift' translates and cross-fades the whole scene at the same time
+      // as the incoming screen mounts, which is where tab-switch stutter
+      // comes from. A plain fade composites one layer instead.
+      animation: 'fade',
     }}>
     <Tabs.Screen name="Dashboard" component={DashboardScreen} />
     <Tabs.Screen name="Crimes" component={CrimesScreen} />

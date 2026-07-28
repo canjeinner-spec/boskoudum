@@ -38,7 +38,7 @@ const ART_HEIGHT = 148;
  * render commissioned artwork the moment `venue.artwork` is populated. The
  * card does not know or care which it got.
  */
-export const VenuePosterCard = ({
+export const VenuePosterCard = React.memo(({
   venue,
   onPress,
   onCollect,
@@ -131,7 +131,9 @@ export const VenuePosterCard = ({
       </View>
     </InteractiveCard>
   );
-};
+});
+
+VenuePosterCard.displayName = 'VenuePosterCard';
 
 const Stat = ({
   label,

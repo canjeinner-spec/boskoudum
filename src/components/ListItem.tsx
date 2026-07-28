@@ -34,7 +34,7 @@ export type ListItemProps = {
  * stat tables. It is deliberately *not* a card — rows live in a card, cards
  * do not live in rows.
  */
-export const ListItem = ({
+export const ListItem = React.memo(({
   title,
   subtitle,
   icon,
@@ -114,7 +114,9 @@ export const ListItem = ({
       {body}
     </PressableScale>
   );
-};
+});
+
+ListItem.displayName = 'ListItem';
 
 const styles = StyleSheet.create({
   row: {

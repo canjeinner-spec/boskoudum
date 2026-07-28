@@ -24,7 +24,7 @@ export type NewsCardProps = {
  * timestamp. Sized for a horizontal rail so the section costs one card of
  * vertical space no matter how many stories are running.
  */
-export const NewsCard = ({item, onPress, width = 250, style}: NewsCardProps) => {
+export const NewsCard = React.memo(({item, onPress, width = 250, style}: NewsCardProps) => {
   const ramp = toneRamp(item.tone);
 
   return (
@@ -55,7 +55,9 @@ export const NewsCard = ({item, onPress, width = 250, style}: NewsCardProps) => 
       </Text>
     </InteractiveCard>
   );
-};
+});
+
+NewsCard.displayName = 'NewsCard';
 
 const styles = StyleSheet.create({
   head: {

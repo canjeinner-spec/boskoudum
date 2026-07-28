@@ -2,10 +2,10 @@ import React from 'react';
 import {StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {radius as radii, spacing, toneRamp, type Tone} from '@/theme';
 import {ElevatedCard, InteractiveCard} from './Card';
+import {CountdownLabel} from './CountdownLabel';
 import {ProgressBar} from './ProgressBar';
 import {Icon, type IconName} from './primitives/Icon';
 import {Text} from './primitives/Text';
-import {useCountdown} from '@/hooks/useCountdown';
 
 export type ProgressCardProps = {
   title: string;
@@ -29,72 +29,81 @@ export type ProgressCardProps = {
  * Progress card — an in-flight job: a research project, a construction
  * timer, a laundering run.
  *
- * When given `endsAt` it owns its own countdown, so a screen can render a
- * list of twelve of them without wiring up a single timer itself.
+ * The card itself never ticks. It reads the deadline once at mount, hands
+ * the remaining milliseconds to `ProgressBar` (which sweeps on the UI
+ * thread) and the deadline to `CountdownLabel` (a memoised leaf). A screen
+ * can therefore render a dozen of these without any of them re-rendering
+ * per second.
  */
-export const ProgressCard = ({
-  title,
-  category,
-  icon,
-  tone = 'crimson',
-  progress,
-  endsAt,
-  durationMs,
-  trailing,
-  onPress,
-  style,
-}: ProgressCardProps) => {
-  const ramp = toneRamp(tone);
-  const countdown = useCountdown(endsAt);
+export const ProgressCard = React.memo(
+  ({
+    title,
+    category,
+    icon,
+    tone = 'crimson',
+    progress,
+    endsAt,
+    durationMs,
+    trailing,
+    onPress,
+    style,
+  }: ProgressCardProps) => {
+    const ramp = toneRamp(tone);
 
-  const value =
-    endsAt !== undefined && durationMs
-      ? 1 - Math.min(Math.max(countdown.remainingMs / durationMs, 0), 1)
-      : (progress ?? 0);
+    // Sampled once per mount, not per tick — the bar animates the rest.
+    const {value, sweepMs} = React.useMemo(() => {
+      if (endsAt === undefined || !durationMs) {
+        return {value: progress ?? 0, sweepMs: undefined};
+      }
+      const remaining = Math.max(0, endsAt - Date.now());
+      return {
+        value: 1 - Math.min(remaining / durationMs, 1),
+        sweepMs: remaining,
+      };
+    }, [durationMs, endsAt, progress]);
 
-  const Container = onPress ? InteractiveCard : ElevatedCard;
+    const Container = onPress ? InteractiveCard : ElevatedCard;
 
-  return (
-    <Container padding={spacing.md} radius={radii.md} onPress={onPress} style={style}>
-      <View style={styles.row}>
-        {icon ? (
-          <View style={[styles.iconWell, {backgroundColor: ramp.wash, borderColor: ramp.line}]}>
-            <Icon name={icon} size={18} color={ramp.bright} />
+    return (
+      <Container padding={spacing.md} radius={radii.md} onPress={onPress} style={style}>
+        <View style={styles.row}>
+          {icon ? (
+            <View style={[styles.iconWell, {backgroundColor: ramp.wash, borderColor: ramp.line}]}>
+              <Icon name={icon} size={18} color={ramp.bright} />
+            </View>
+          ) : null}
+
+          <View style={styles.body}>
+            <Text variant="cardTitle" color="bright" numberOfLines={1}>
+              {title}
+            </Text>
+            {category ? (
+              <Text variant="caption" color="tertiary" uppercase numberOfLines={1} style={styles.category}>
+                {category}
+              </Text>
+            ) : null}
           </View>
-        ) : null}
 
-        <View style={styles.body}>
-          <Text variant="cardTitle" color="bright" numberOfLines={1}>
-            {title}
-          </Text>
-          {category ? (
-            <Text variant="caption" color="tertiary" uppercase numberOfLines={1} style={styles.category}>
-              {category}
-            </Text>
-          ) : null}
+          <View style={styles.trailing}>
+            {endsAt !== undefined ? <CountdownLabel endsAt={endsAt} color={tone} /> : null}
+            {trailing ? (
+              <Text
+                variant={endsAt !== undefined ? 'caption' : 'numeralSmall'}
+                color={endsAt !== undefined ? 'tertiary' : undefined}
+                style={endsAt === undefined ? {color: ramp.bright} : styles.trailingCaption}>
+                {trailing}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        <View style={styles.trailing}>
-          {endsAt !== undefined ? (
-            <Text variant="timer" style={{color: ramp.bright}}>
-              {countdown.label}
-            </Text>
-          ) : null}
-          {trailing ? (
-            <Text
-              variant={endsAt !== undefined ? 'caption' : 'numeralSmall'}
-              color={endsAt !== undefined ? 'tertiary' : undefined}
-              style={endsAt === undefined ? {color: ramp.bright} : styles.trailingCaption}>
-              {trailing}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+        <ProgressBar value={value} sweepMs={sweepMs} tone={tone} style={styles.bar} />
+      </Container>
+    );
+  },
+);
 
-      <ProgressBar value={value} tone={tone} animated={endsAt !== undefined} style={styles.bar} />
-    </Container>
-  );
-};
+ProgressCard.displayName = 'ProgressCard';
 
 const styles = StyleSheet.create({
   row: {

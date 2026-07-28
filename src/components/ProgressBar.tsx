@@ -1,6 +1,7 @@
 import React from 'react';
 import {StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
@@ -19,6 +20,12 @@ export type ProgressBarProps = {
   height?: number;
   /** Delays the fill animation so staggered lists cascade. */
   delay?: number;
+  /**
+   * Milliseconds until the bar should reach 1. Set this for anything driven
+   * by a deadline: the fill then sweeps on the UI thread for the whole
+   * remaining duration, so a countdown costs zero JS work per second.
+   */
+  sweepMs?: number;
   /** A travelling highlight, for bars that represent live activity. */
   animated?: boolean;
   /** Removes the track behind the fill. */
@@ -38,18 +45,27 @@ export const ProgressBar = ({
   tone = 'crimson',
   height = sizes.progressBar,
   delay = 0,
+  sweepMs,
   animated = false,
   trackless = false,
   style,
 }: ProgressBarProps) => {
   const ramp = toneRamp(tone);
+  const fillColors = React.useMemo(() => [ramp.deep, ramp.base, ramp.bright], [ramp]);
   const target = Math.min(Math.max(value, 0), 1);
   const progress = useSharedValue(0);
   const shimmer = useSharedValue(0);
 
   React.useEffect(() => {
+    if (sweepMs !== undefined && sweepMs > 0) {
+      // Jump to where the deadline currently sits, then run out the rest in
+      // real time. Linear, because a deadline does not ease.
+      progress.value = target;
+      progress.value = withTiming(1, {duration: sweepMs, easing: Easing.linear});
+      return;
+    }
     progress.value = withDelay(delay, withTiming(target, timing.slow));
-  }, [delay, progress, target]);
+  }, [delay, progress, sweepMs, target]);
 
   React.useEffect(() => {
     if (!animated) {
@@ -86,7 +102,7 @@ export const ProgressBar = ({
       ]}>
       <Animated.View style={[styles.fill, {borderRadius: height / 2}, fillStyle]}>
         <Gradient
-          colors={[ramp.deep, ramp.base, ramp.bright]}
+          colors={fillColors}
           start={{x: 0, y: 0.5}}
           end={{x: 1, y: 0.5}}
           radius={height / 2}

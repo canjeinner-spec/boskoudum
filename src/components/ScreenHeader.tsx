@@ -57,10 +57,18 @@ export const ScreenHeader = ({
 
   return (
     <View style={[styles.root, {paddingTop: insets.top}, style]}>
-      <Animated.View style={[StyleSheet.absoluteFill, plateStyle]} pointerEvents="none">
-        <GlassSurface intensity="chrome" radius={0} bordered={false} style={absoluteFill}>
-          <View style={styles.hairline} />
-        </GlassSurface>
+      {/* The blur view is mounted once and never animated.
+        *
+        * Fading a UIVisualEffectView in and out forces iOS to re-render the
+        * effect every frame of the transition. At the top of a screen the
+        * content behind the header is a smooth gradient, so a constant blur
+        * there is invisible anyway — what actually needs to fade in is the
+        * tint and the hairline, and those are plain layers. */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <GlassSurface intensity="chrome" radius={0} bordered={false} style={absoluteFill} />
+      </View>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.plate, plateStyle]} pointerEvents="none">
+        <View style={styles.hairline} />
       </Animated.View>
 
       <View style={styles.bar}>
@@ -150,6 +158,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
+  },
+  plate: {
+    backgroundColor: palette.neutral.void,
+    opacity: 0.55,
   },
   hairline: {
     position: 'absolute',

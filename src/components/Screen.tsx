@@ -130,28 +130,23 @@ export const Screen = ({
 };
 
 /**
- * The crimson bloom at the top of the screen and the vignette at the bottom.
- * Two flat gradients — cheap enough to sit under every screen.
+ * The crimson bloom at the top of the screen fading into a vignette at the
+ * bottom.
+ *
+ * One gradient, not two: this sits under every screen and the tab navigator
+ * keeps several mounted, so halving the layer count here halves it five
+ * times over.
  */
+const AMBIENT_STOPS = [
+  {offset: 0, color: palette.crimson.base, opacity: 0.13},
+  {offset: 0.35, color: palette.crimson.deep, opacity: 0.05},
+  {offset: 0.7, color: palette.neutral.void, opacity: 0},
+  {offset: 1, color: palette.black, opacity: 0.6},
+];
+
 const AmbientBackdrop = () => (
   <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    <Gradient
-      colors={[
-        {offset: 0, color: palette.crimson.base, opacity: 0.13},
-        {offset: 0.35, color: palette.crimson.deep, opacity: 0.05},
-        {offset: 0.75, color: palette.neutral.void, opacity: 0},
-      ]}
-      start={{x: 0.5, y: 0}}
-      end={{x: 0.5, y: 1}}
-    />
-    <Gradient
-      colors={[
-        {offset: 0, color: palette.neutral.void, opacity: 0},
-        {offset: 1, color: palette.black, opacity: 0.6},
-      ]}
-      start={{x: 0.5, y: 0.55}}
-      end={{x: 0.5, y: 1}}
-    />
+    <Gradient colors={AMBIENT_STOPS} start={{x: 0.5, y: 0}} end={{x: 0.5, y: 1}} />
   </View>
 );
 

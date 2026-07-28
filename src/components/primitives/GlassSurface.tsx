@@ -33,6 +33,18 @@ export type GlassSurfaceProps = ViewProps & {
   borderColor?: string;
   /** Extra fill over the blur, e.g. a tone wash on a selected surface. */
   overlayColor?: string;
+  /**
+   * Whether to run a real native blur.
+   *
+   * Reserve it for surfaces that content actually passes *under* — the tab
+   * bar, the nav header, sheets and dialogs. A blurred surface inside a
+   * scrolling list has to re-sample its backdrop every frame, and against a
+   * near-black background it buys almost nothing visually: the tint, the
+   * white film and the hairline already read as glass. The city map had
+   * thirteen blurred surfaces inside one ScrollView before this switch
+   * existed.
+   */
+  blur?: boolean;
   style?: ViewStyle | ViewStyle[];
 };
 
@@ -50,11 +62,13 @@ export const GlassSurface = ({
   bordered = true,
   borderColor = palette.glass.stroke,
   overlayColor,
+  blur = true,
   style,
   children,
   ...rest
 }: GlassSurfaceProps) => {
   const androidFallback = Platform.OS === 'android' && Number(Platform.Version) < 31;
+  const useNativeBlur = blur && !androidFallback;
 
   return (
     <View
@@ -65,21 +79,23 @@ export const GlassSurface = ({
         bordered && {borderWidth: StyleSheet.hairlineWidth * 2, borderColor},
         style,
       ]}>
-      {!androidFallback && (
+      {useNativeBlur ? (
         <BlurView
           style={StyleSheet.absoluteFill}
           tint="dark"
           intensity={blurIntensity[intensity]}
           experimentalBlurMethod="dimezisBlurView"
         />
-      )}
+      ) : null}
       <View
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
           {
             backgroundColor: palette.neutral.void,
-            opacity: androidFallback ? tintOpacity[intensity] + 0.22 : tintOpacity[intensity],
+            // With no blur behind it the tint carries the whole surface, so
+            // it has to sit heavier to keep contrast against content.
+            opacity: useNativeBlur ? tintOpacity[intensity] : tintOpacity[intensity] + 0.22,
           },
         ]}
       />

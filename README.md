@@ -33,6 +33,7 @@ Her faz bitince bu tablo ve altındaki "Faz günlüğü" güncellenir.
 | **0** | **Veri katmanı sınırı — Supabase hazırlığı** | ✅ Tamam |
 | **1** | Sinematik görsel sistemi + Netflix tarzı şirket kartları | ✅ Tamam |
 | **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | ✅ Tamam |
+| **P** | **Performans geçişi** (akıcılık şikayeti üzerine) | ✅ Tamam |
 | **3** | Şirket detay sayfası — oyunun amiral gemisi ekranı | 🔜 Sıradaki |
 | **4** | Ar-Ge teknoloji ağacı (liste değil, gerçek ağaç) | ⏳ |
 | **5** | Holding sistemi | ⏳ |
@@ -315,6 +316,90 @@ alınabilir, 25 premium (reddedilir), 26+ henüz gelmedi (reddedilir); bir
 **Doğrulama:** `expo export` iOS 1413 modül · typecheck temiz · lint temiz.
 Dashboard'ın görsel yoğunluğu telefonda kontrol edilmedi — 10 bölüm uzun bir
 kaydırma, sıralamanın doğru hissettirip hissettirmediğini görmek gerek.
+
+---
+
+### Faz P — Performans geçişi · ✅ Tamam
+
+Cihazda (iPhone 15 Pro Max) kasma bildirildi. Altı ayrı sebep bulundu.
+
+#### ⚠️ 1. 120 Hz hiç açık değildi
+
+iOS'ta ProMotion, `Info.plist`'te `CADisableMinimumFrameDurationOnPhone`
+anahtarı yoksa **devreye girmez** — o anahtar olmadan 120 Hz cihazlar dahil
+her şey 60 Hz'e kilitlenir. `app.json` → `ios.infoPlist` içine eklendi.
+
+> **Expo Go'da bu fark görünmez.** Expo Go kendi `Info.plist`'i ile çalışır,
+> bizim ayarımız uygulanmaz. 120 Hz'i doğrulamak için **development build**
+> gerekiyor: `npx expo run:ios` veya EAS build.
+
+#### 2. Her gradient bir SVG idi
+
+`Gradient` primitivi `<Svg><Rect>` çiziyordu. Bu primitive her butonun, her
+ilerleme çubuğunun, her kartın ve her ekranın arkasında — dashboard'da aynı
+anda 15+ rasterize eden SVG view demekti.
+
+`expo-linear-gradient`'e geçirildi: tek native gradient katmanı (iOS'ta
+`CAGradientLayer`). **Props aynı kaldı, o yüzden tek dosya değişti ve tüm
+uygulama düzeldi.** Tasarım sisteminin karşılığını verdiği yer burası.
+
+#### 3. Kaydırılan içerikte 13 native blur
+
+Şehir haritasında tek `ScrollView` içinde 13 blur yüzeyi vardı. Blur her
+karede arkasını yeniden örneklemek zorunda.
+
+`GlassSurface`'e `blur` anahtarı eklendi. **Kartlar artık varsayılan olarak
+blur kullanmıyor**; gerçek blur sadece içeriğin *altından geçtiği* sabit
+katmanlarda kaldı: tab bar, header, bottom sheet, dialog, toast.
+
+Koyu zeminde bu görsel olarak neredeyse fark etmiyor — tint + beyaz film +
+hairline zaten cam gibi okunuyor.
+
+#### 4. 39 ikon gölgesi = 39 offscreen render geçişi
+
+`Icon glow` sarmalayıcı View'a `shadowRadius` koyuyordu. iOS gölgeyi alfadan
+türetmek için alt ağacı offscreen rasterize etmek zorunda.
+
+Bloom artık **aynı SVG'nin içinde**, glyph'in altına çizilen kalın ve soluk
+iki kopya olarak. Ek native view yok, offscreen geçiş yok.
+
+#### 5. Kart gölgeleri de offscreen'e düşüyordu
+
+`Lift` sarmalayıcısının arka planı yoktu, çocuğu ise `overflow: hidden`.
+iOS gölge yolunu hesaplayamayıp her kartı offscreen çiziyordu. Sarmalayıcıya
+opak dolgu + eşleşen radius verildi → yuvarlatılmış dikdörtgen hızlı yolu.
+Cam kartlar dolgu olarak uygulama arka planını alıyor, böylece görünüm
+bozulmuyor.
+
+#### 6. Geri sayımlar saniyede bir tüm kartı yeniden çiziyordu
+
+Dashboard'da 5 `ProgressCard` × saniyede 1 re-render, her biri SVG gradient
+yeniden kuruyordu.
+
+- İlerleme dolgusu artık **UI thread'de** doğrusal olarak süpürüyor
+  (`ProgressBar.sweepMs`) — saniyede sıfır JS işi.
+- Sayaç etiketi `CountdownLabel` adlı memoize edilmiş bir yaprağa taşındı;
+  saniyede sadece bir `Text` düğümü yenileniyor.
+- `ProgressCard`, `ListItem`, `StatsCard`, `NewsCard`, `VenuePosterCard`,
+  `BattlePassCard` memoize edildi.
+
+#### Ek düzeltmeler
+
+- Header'ın blur katmanı artık opacity animasyonu yapmıyor (bir
+  `UIVisualEffectView`'ı fade etmek her karede efekti yeniden çizdirir);
+  bunun yerine üstündeki düz tint katmanı fade oluyor.
+- Sekme geçişi `shift` → `fade`. `shift` yeni ekran mount olurken tüm sahneyi
+  ötelemeye çalışıyordu — "top bar geçişi kasıyor" şikayetinin doğrudan
+  kaynağı.
+- Ekran arka planı iki gradientten bire indi.
+
+#### Dürüst uyarı
+
+**FPS'i buradan ölçemedim.** Bu ortamda cihaz yok; doğrulamam typecheck,
+lint ve `expo export` ile sınırlı. Yukarıdakiler bilinen ve belgelenmiş
+iOS/RN darboğazları, ama gerçek kazanımı ancak sen cihazda görebilirsin.
+Hâlâ kasıyorsa söyle — sıradaki şüpheliler `react-native-svg` ikonları
+(uygulama genelinde çok sayıda) ve `Screen` başına düşen mount maliyeti.
 
 ---
 
