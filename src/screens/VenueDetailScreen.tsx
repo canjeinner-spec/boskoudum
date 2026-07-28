@@ -9,20 +9,22 @@ import {
   Dialog,
   Divider,
   ElevatedCard,
-  Gradient,
   Icon,
   ListItem,
+  Rating,
   RingProgress,
   Screen,
   ScreenHeader,
   SectionHeader,
   Sparkline,
   Text,
+  VenueArt,
   useToast,
 } from '@/components';
 import {palette, radius, spacing, toneRamp} from '@/theme';
 import {money, moneyCompact, percent} from '@/utils/format';
 import {useGameActions, useVenue} from '@/data/GameProvider';
+import {VENUE_CATEGORY_LABEL} from '@/data/types';
 import {refusalMessage} from '@/utils/refusal';
 import type {RootStackParamList} from '@/navigation/types';
 
@@ -121,19 +123,21 @@ export const VenueDetailScreen = ({route, navigation}: Props) => {
         }>
         <Animated.View entering={FadeInDown.duration(420)}>
           <ElevatedCard padding={0} tone={venue.tone} active style={styles.hero}>
-            {/* Tone-washed plate standing in for the venue's photography. */}
-            <View style={styles.heroArt}>
-              <Gradient
-                colors={[
-                  {offset: 0, color: ramp.base, opacity: 0.32},
-                  {offset: 0.6, color: ramp.deep, opacity: 0.16},
-                  {offset: 1, color: palette.neutral.card, opacity: 1},
-                ]}
-                start={{x: 0.1, y: 0}}
-                end={{x: 0.9, y: 1}}
-              />
-              <Icon name={venue.icon} size={54} tone={venue.tone} glow style={styles.heroGlyph} />
-            </View>
+            <VenueArt
+              kind={venue.scene}
+              tone={venue.tone}
+              source={venue.artwork}
+              style={styles.heroArt}>
+              <View style={styles.heroArtTop}>
+                <View style={[styles.heroChip, {borderColor: ramp.line}]}>
+                  <Icon name={venue.icon} size={13} color={ramp.bright} />
+                  <Text variant="caption" style={[styles.heroChipLabel, {color: ramp.bright}]}>
+                    {`SEVİYE ${venue.level}`}
+                  </Text>
+                </View>
+                <Rating value={venue.rating} size={13} tone="gold" showValue />
+              </View>
+            </VenueArt>
 
             <View style={styles.heroBody}>
               <View style={styles.heroText}>
@@ -141,7 +145,7 @@ export const VenueDetailScreen = ({route, navigation}: Props) => {
                   {venue.name}
                 </Text>
                 <Text variant="caption" color="tertiary" style={styles.heroLevel}>
-                  {`Seviye ${venue.level}`}
+                  {`Seviye ${venue.level} · ${VENUE_CATEGORY_LABEL[venue.category]}`}
                 </Text>
                 <View style={styles.heroBadges}>
                   <Badge label={`${venue.staff}/${venue.staffMax} Çalışan`} tone="cyan" icon="users" size="sm" />
@@ -352,13 +356,30 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   heroArt: {
-    height: 132,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    // Taller than the poster card's art: this is the venue's own screen, so
+    // the artwork gets to be the first thing the player sees.
+    height: 200,
+    justifyContent: 'flex-start',
   },
-  heroGlyph: {
-    opacity: 0.9,
+  heroArtTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+  },
+  heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 4,
+    borderRadius: radius.xs,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    backgroundColor: 'rgba(9, 9, 9, 0.6)',
+  },
+  heroChipLabel: {
+    marginLeft: 4,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   heroBody: {
     flexDirection: 'row',

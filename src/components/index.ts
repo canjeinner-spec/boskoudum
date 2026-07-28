@@ -60,6 +60,10 @@ export {Avatar} from './Avatar';
 export type {AvatarProps, AvatarSize} from './Avatar';
 export {ListItem} from './ListItem';
 export type {ListItemProps} from './ListItem';
+export {Rating} from './Rating';
+export type {RatingProps} from './Rating';
+export {VenuePosterCard} from './VenuePosterCard';
+export type {VenuePosterCardProps} from './VenuePosterCard';
 
 // Decor
 export {CitySkyline} from './decor/CitySkyline';
@@ -68,6 +72,10 @@ export {Crest} from './decor/Crest';
 export type {CrestProps} from './decor/Crest';
 export {Sparkline} from './decor/Sparkline';
 export type {SparklineProps} from './decor/Sparkline';
+export {VenueArt} from './decor/VenueArt';
+export type {VenueArtProps} from './decor/VenueArt';
+export {SCENES} from './decor/scenes';
+export type {Scene, SceneKind} from './decor/scenes';
 
 // Overlays
 export {BottomSheet} from './BottomSheet';

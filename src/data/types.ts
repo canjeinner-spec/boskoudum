@@ -1,4 +1,5 @@
 import type {IconName} from '@/components';
+import type {SceneKind} from '@/components/decor/scenes';
 import type {Tone} from '@/theme';
 
 export type Difficulty = 'kolay' | 'orta' | 'zor';
@@ -95,6 +96,16 @@ export type Venue = {
   category: VenueCategory;
   icon: IconName;
   tone: Tone;
+  /** Which cinematic scene stands in until real artwork exists. */
+  scene: SceneKind;
+  /**
+   * Commissioned artwork. When set it replaces the procedural scene
+   * everywhere the venue is drawn. This is the slot a Supabase Storage URL
+   * lands in — one field, no screen changes.
+   */
+  artwork?: {uri: string};
+  /** 0 → 5 star rating shown on the poster card. */
+  rating: number;
   level: number;
   hourlyIncome: number;
   dailyIncome: number;

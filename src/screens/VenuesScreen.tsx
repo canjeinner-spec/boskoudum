@@ -5,21 +5,21 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import Animated, {FadeInDown, useSharedValue} from 'react-native-reanimated';
 import {
   Badge,
+  Button,
   ChipRow,
   ElevatedCard,
   FloatingAction,
-  Icon,
-  InteractiveCard,
-  RingProgress,
   Screen,
   ScreenHeader,
   Text,
+  VenuePosterCard,
   useToast,
 } from '@/components';
-import {radius, spacing, toneRamp} from '@/theme';
-import {money, perHour} from '@/utils/format';
-import {useVenues} from '@/data/GameProvider';
-import {VENUE_CATEGORY_LABEL, type Venue, type VenueCategory} from '@/data/types';
+import {spacing} from '@/theme';
+import {money} from '@/utils/format';
+import {useGameActions, useVenues} from '@/data/GameProvider';
+import {refusalMessage} from '@/utils/refusal';
+import {VENUE_CATEGORY_LABEL, type VenueCategory} from '@/data/types';
 import type {RootStackParamList} from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -36,16 +36,19 @@ const FILTERS = [
 /**
  * Screen 6 — Mekan İmparatorluğu.
  *
- * Total hourly income up top, then one card per venue with its efficiency
- * ring. The ring is what makes the list scannable: the player reads six
- * dials before they read a single number.
+ * Venues are presented as posters rather than list rows: full-bleed
+ * cinematic art, name and rating over it, the numbers and the collect action
+ * beneath. The player is browsing properties they own, not scanning a table.
  */
 export const VenuesScreen = () => {
   const navigation = useNavigation<Nav>();
   const toast = useToast();
   const scrollY = useSharedValue(0);
   const venues = useVenues();
+  const {collectIncome, collectAllIncome} = useGameActions();
   const [filter, setFilter] = React.useState<Filter>('hepsi');
+  const [collectingId, setCollectingId] = React.useState<string | null>(null);
+  const [sweeping, setSweeping] = React.useState(false);
 
   const visible = React.useMemo(
     () => (filter === 'hepsi' ? venues : venues.filter(v => v.category === filter)),
@@ -60,6 +63,50 @@ export const VenuesScreen = () => {
     () => venues.reduce((sum, venue) => sum + venue.pending, 0),
     [venues],
   );
+
+  const collectOne = async (venueId: string, name: string) => {
+    setCollectingId(venueId);
+    const result = await collectIncome(venueId);
+    setCollectingId(null);
+
+    toast.show(
+      result.ok
+        ? {
+            title: `${name} geliri toplandı`,
+            message: `${money(result.collected)} kasana eklendi.`,
+            tone: 'green',
+            icon: 'cash',
+          }
+        : {
+            title: 'Toplanamadı',
+            message: refusalMessage(result.reason),
+            tone: 'amber',
+            icon: 'info',
+          },
+    );
+  };
+
+  const collectEverything = async () => {
+    setSweeping(true);
+    const result = await collectAllIncome();
+    setSweeping(false);
+
+    toast.show(
+      result.ok
+        ? {
+            title: 'Tüm gelirler toplandı',
+            message: `${money(result.collected)} kasana eklendi.`,
+            tone: 'green',
+            icon: 'wallet',
+          }
+        : {
+            title: 'Toplanamadı',
+            message: refusalMessage(result.reason),
+            tone: 'amber',
+            icon: 'info',
+          },
+    );
+  };
 
   return (
     <>
@@ -77,20 +124,44 @@ export const VenuesScreen = () => {
             <Text variant="caption" color="secondary">
               / Saat
             </Text>
+
             <View style={styles.totalBadges}>
               <Badge label={`${venues.length} Mekan`} tone="cyan" icon="venue" size="sm" />
-              <Badge label={`${money(totalPending)} Bekliyor`} tone="gold" icon="wallet" size="sm" pulse />
+              {totalPending > 0 ? (
+                <Badge
+                  label={`${money(totalPending)} Bekliyor`}
+                  tone="gold"
+                  icon="wallet"
+                  size="sm"
+                  pulse
+                />
+              ) : null}
             </View>
+
+            <Button
+              label="Tümünü Topla"
+              caption={totalPending > 0 ? money(totalPending) : undefined}
+              variant="success"
+              size="md"
+              icon="wallet"
+              fullWidth
+              loading={sweeping}
+              disabled={totalPending === 0}
+              onPress={collectEverything}
+              style={styles.sweep}
+            />
           </ElevatedCard>
         </Animated.View>
 
         <ChipRow options={FILTERS} value={filter} onChange={setFilter} style={styles.filters} />
 
         {visible.map((venue, i) => (
-          <Animated.View key={venue.id} entering={FadeInDown.delay(60 + i * 50).duration(400)}>
-            <VenueCard
+          <Animated.View key={venue.id} entering={FadeInDown.delay(60 + i * 60).duration(420)}>
+            <VenuePosterCard
               venue={venue}
               index={i}
+              collecting={collectingId === venue.id}
+              onCollect={() => collectOne(venue.id, venue.name)}
               onPress={() => navigation.navigate('VenueDetail', {venueId: venue.id})}
             />
           </Animated.View>
@@ -113,62 +184,6 @@ export const VenuesScreen = () => {
   );
 };
 
-const VenueCard = ({
-  venue,
-  index,
-  onPress,
-}: {
-  venue: Venue;
-  index: number;
-  onPress: () => void;
-}) => {
-  const ramp = toneRamp(venue.tone);
-
-  return (
-    <InteractiveCard
-      padding={spacing.md}
-      tone={venue.tone}
-      onPress={onPress}
-      accessibilityLabel={`${venue.name}, seviye ${venue.level}`}
-      style={styles.venueCard}>
-      <View style={styles.venueRow}>
-        <View style={[styles.venueIcon, {backgroundColor: ramp.wash, borderColor: ramp.line}]}>
-          <Icon name={venue.icon} size={26} tone={venue.tone} glow />
-        </View>
-
-        <View style={styles.venueBody}>
-          <Text variant="cardTitle" color="bright" numberOfLines={1}>
-            {venue.name}
-          </Text>
-          <Text variant="caption" color="tertiary" style={styles.venueLevel}>
-            {`Seviye ${venue.level} · ${VENUE_CATEGORY_LABEL[venue.category]}`}
-          </Text>
-          <Text variant="numeralSmall" color="green" style={styles.venueIncome}>
-            {perHour(venue.hourlyIncome)}
-          </Text>
-        </View>
-
-        <RingProgress
-          value={venue.efficiency}
-          size={56}
-          thickness={5}
-          tone={venue.efficiency >= 0.85 ? 'green' : venue.efficiency >= 0.7 ? 'amber' : 'danger'}
-          delay={index * 60}
-        />
-      </View>
-
-      {venue.pending > 0 ? (
-        <View style={styles.venuePending}>
-          <Icon name="wallet" size={12} tone="gold" />
-          <Text variant="caption" color="gold" style={styles.venuePendingLabel}>
-            {`${money(venue.pending)} toplanmayı bekliyor`}
-          </Text>
-        </View>
-      ) : null}
-    </InteractiveCard>
-  );
-};
-
 const styles = StyleSheet.create({
   totalCard: {
     marginBottom: spacing.md,
@@ -182,41 +197,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginTop: spacing.md,
   },
+  sweep: {
+    marginTop: spacing.md,
+  },
   filters: {
     marginBottom: spacing.md,
-  },
-  venueCard: {
-    marginBottom: spacing.sm,
-  },
-  venueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  venueIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.sm,
-  },
-  venueBody: {
-    flex: 1,
-    paddingRight: spacing.sm,
-  },
-  venueLevel: {
-    marginTop: 2,
-  },
-  venueIncome: {
-    marginTop: spacing.xs,
-  },
-  venuePending: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.sm,
-  },
-  venuePendingLabel: {
-    marginLeft: spacing.xxs + 2,
   },
 });

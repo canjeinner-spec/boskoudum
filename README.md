@@ -31,8 +31,8 @@ Her faz bitince bu tablo ve altındaki "Faz günlüğü" güncellenir.
 | Faz | Kapsam | Durum |
 |-----|--------|-------|
 | **0** | **Veri katmanı sınırı — Supabase hazırlığı** | ✅ Tamam |
-| **1** | Sinematik görsel sistemi + Netflix tarzı şirket kartları | 🔨 Devam |
-| **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | ⏳ |
+| **1** | Sinematik görsel sistemi + Netflix tarzı şirket kartları | ✅ Tamam |
+| **2** | Dashboard genişletme (Battle Pass, üretim, haber, ekonomi) | 🔜 Sıradaki |
 | **3** | Şirket detay sayfası — oyunun amiral gemisi ekranı | ⏳ |
 | **4** | Ar-Ge teknoloji ağacı (liste değil, gerçek ağaç) | ⏳ |
 | **5** | Holding sistemi | ⏳ |
@@ -184,6 +184,74 @@ ile hesaplanır. Al/sat → stok ve kasa değişir, komisyon uygulanır.
 Mutasyonlar Postgres fonksiyonu / Edge Function olmalı — istemci `cash`
 kolonunu doğrudan yazamamalı. `RefusalReason` değerleri fonksiyonun hata
 kodlarına birebir karşılık gelecek.
+
+---
+
+### Faz 1 — Sinematik görsel sistemi · ✅ Tamam
+
+**Ne yapıldı**
+
+| Dosya | Rol |
+|-------|-----|
+| `src/components/decor/scenes.ts` | 12 sahnenin geometrisi + paylaşılan ışıklandırma sabitleri |
+| `src/components/decor/VenueArt.tsx` | Sahne renderer'ı — ışık, vignette, scrim |
+| `src/components/VenuePosterCard.tsx` | Netflix tarzı poster kart |
+| `src/components/Rating.tsx` | Yıldız derecelendirme (yarım yıldız destekli) |
+
+**Sahneler (12)**
+`parking` `nightclub` `casino` `restaurant` `factory` `logistics` `software`
+`lab` `bank` `refinery` `port` `datacenter`
+
+Her sahne 100×60 grid üzerinde dört katmandan kurulu:
+
+```
+sky     → ortam ışığı (tone'dan gelir, zeminde söner)
+shapes  → siluet bantları: far → mid → near, açıktan koyuya
+neon    → tone renginde parlayan çizgiler/dolgular
+lights  → yumuşak nokta ışıklar + tavandan ışık huzmeleri
+```
+
+Zemin çizgisi her sahnede y≈48. **12 farklı mekanın tek sanat yönetimi gibi
+görünmesini sağlayan şey bu ortaklık.**
+
+**Işıklandırma tek yerden yönetiliyor** — `SCENE_LIGHTING`. Ortam ışığı
+zemine varmadan sönüyor; kadrajın altında parlak kalan tek şey neon. Renkli
+şekil değil, ışık kaynağı gibi okunmasının sebebi bu.
+
+**Netflix kart yapısı**
+
+```
+┌────────────────────────┐
+│  [ SİNEMATİK GÖRSEL ]  │ ← 148px, kartın ~%40'ı
+│  SEVİYE 5    $360,000  │ ← köşe çipleri
+│                        │
+│  GECE KULÜBÜ           │ ← başlık scrim üzerinde
+│  ★★★★★  EĞLENCE        │
+├────────────────────────┤
+│ SAATLİK  DOLULUK  PERS.│
+│ $15,000    %95    25/30│
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓░░        │
+│ [   GELİRİ TOPLA   ]   │ ← kartı terk etmeden topla
+└────────────────────────┘
+```
+
+**Gerçek görsel geldiğinde ne olacak**
+
+`Venue.artwork = {uri}` alanı dolduğu an prosedürel sahne devre dışı kalıyor,
+yerine o görsel basılıyor — aynı scrim, aynı yerleşim, aynı kart. Supabase
+Storage URL'i doğrudan bu alana yazılır. **Hiçbir ekran değişmez.**
+
+**Doğrulama yöntemi:** sahneler körlemesine yazılmadı. `SCENE_LIGHTING` ve
+`SCENES` başlıksız bir HTML önizlemesine derlenip Chromium ile ekran
+görüntüsü alındı, üç tur bakılıp düzeltildi. İlk turda her şey fazla açıktı
+(noir değil, gündüz gibi); ikinci turda otopark soyut şeritlere düşüyordu,
+yazılım sahnesinde dikey dikiş vardı, kulüp kalabalığı scrim altında
+kayboluyordu. Üçüncü tur bunları çözdü. Önizleme aracı da uygulama da aynı
+`SCENE_LIGHTING` sabitlerini okuyor — yani bakılan şey ile gönderilen şey
+aynı.
+
+**Bilinen zayıflık:** `port` sahnesi hâlâ diğerlerinden daha soyut okunuyor.
+Faz 11c'de o mekan gerçekten oyuna girdiğinde yeniden çizilecek.
 
 ---
 
